@@ -32,7 +32,9 @@
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .page { max-width: 1240px; margin: 0 auto; padding: 28px 20px 48px; }
-  h1 { font-size: 22px; font-weight: 650; letter-spacing: -.02em; margin: 0 0 18px; }
+  h1 { font-size: 22px; font-weight: 650; letter-spacing: -.02em; margin: 0 0 14px; }
+
+  [hidden] { display: none !important; }
 
   .budget-bar {
     display: flex; align-items: flex-end; flex-wrap: wrap; gap: 18px;
@@ -84,11 +86,11 @@
 
   .list-meta { padding: 10px 16px; font-size: 12px; color: var(--ink-3); border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   .list-head, .item {
-    display: grid; grid-template-columns: 96px minmax(0, 1fr) 88px 74px; gap: 10px; align-items: center;
+    display: grid; grid-template-columns: 88px minmax(120px, 168px) minmax(0, 1fr) 76px 64px; gap: 8px; align-items: center;
     padding: 0 16px;
   }
   .list-head { height: 34px; font-size: 11px; color: var(--ink-3); border-bottom: 1px solid var(--line); background: #fafbfd; }
-  .list-head span:nth-child(3), .list-head span:nth-child(4) { text-align: right; }
+  .list-head span:nth-child(4), .list-head span:nth-child(5) { text-align: right; }
   .item-list { max-height: 520px; overflow-y: auto; }
   .item { min-height: 42px; border-bottom: 1px solid #f0f3f7; cursor: pointer; }
   .item:hover { background: #f8faff; }
@@ -100,6 +102,7 @@
   }
   .item.selected .sys-tag { background: #dde6fb; color: var(--accent); }
   .item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .item-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--ink-3); }
   .item-points { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13px; }
   .pick {
     height: 28px; width: 100%; border-radius: 6px; font: inherit; font-size: 12px; font-weight: 600;
@@ -126,7 +129,13 @@
   .picked-empty { padding: 24px 0; text-align: center; color: var(--ink-3); font-size: 12px; }
   .picked-item { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid #f0f3f7; }
   .picked-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-  .picked-points { font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .qty { display: inline-flex; align-items: center; gap: 3px; flex: 0 0 auto; color: var(--ink-3); font-size: 12px; }
+  input.qty-input[type="number"] {
+    width: 52px; height: 26px; padding: 0 2px 0 6px; font-size: 12px; font-weight: 600;
+    text-align: center; border-color: var(--line-strong); border-radius: 6px;
+  }
+  input.qty-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .picked-points { font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600; min-width: 52px; text-align: right; }
   .remove {
     width: 22px; height: 22px; flex: 0 0 22px; border-radius: 5px; border: 1px solid var(--line);
     background: #fff; color: var(--ink-3); cursor: pointer; line-height: 1; font-size: 14px; padding: 0;
@@ -173,7 +182,7 @@
     .page { padding: 20px 12px 36px; }
     .filters { flex-wrap: wrap; }
     .filters select { flex: 1 1 100%; }
-    .list-head, .item { grid-template-columns: 72px minmax(0, 1fr) 66px 60px; gap: 6px; padding: 0 10px; }
+    .list-head, .item { grid-template-columns: 66px minmax(0, .95fr) minmax(0, 1fr) 60px 52px; gap: 6px; padding: 0 10px; }
     .sys-tag { max-width: 66px; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -222,7 +231,7 @@
       </div>
       <div class="systems" id="systems"></div>
       <div class="list-meta" id="list-meta"></div>
-      <div class="list-head"><span>系统</span><span>名称</span><span>积分</span><span style="text-align:right">操作</span></div>
+      <div class="list-head"><span>系统</span><span>名称</span><span>描述</span><span>积分</span><span>操作</span></div>
       <div class="item-list" id="item-list"></div>
     </section>
 
@@ -253,289 +262,289 @@
 (function () {
   "use strict";
 
-  var RAW = `唯一定制|太古龙皇|50000
-唯一定制|冥渊玄武|50000
-唯一定制|不死神凰|50000
-唯一定制|吞天白虎|50000
-洪荒帝藏|绣春之刀|13000
-洪荒帝藏|敦煌飞天|10000
-洪荒帝藏|未来战士|488
-洪荒帝藏|海盗船长|488
-洪荒帝藏|仙帝传承|1200
-洪荒帝藏|告白气球|14200
-洪荒帝藏|禅天圣主|3588
-洪荒帝藏|夜阑沧海|1000
-洪荒帝藏|踏剑寻仙|1000
-洪荒帝藏|冥烛照夜|3000
-洪荒帝藏|银河机神|7500
-洪荒帝藏|梅笺绽雪|1400
-仙王|姑射仙子|188
-仙王|通天教主|188
-仙王|龙皇紫妍|188
-仙王|昊天大帝|568
-仙王|万妖女王|568
-仙王|战神蚩尤|568
-仙王|阴阳法王|1688
-仙王|霸王项羽|4125
-仙王|太古神王|1688
-仙王|东皇太一|4125
-仙王|冰魄云杖|125
-仙王|通天圣枪|125
-仙王|传世神剑|375
-仙王|万妖灵扇|375
-仙王|封神仙笔|1125
-仙王|方天魔戟|1125
-仙王|太古仙器|1125
-仙王|龙魄仙笛|125
-仙王|破日神弓|1125
-仙王|熊猫仙人|4200
-仙王|流云双棍|600
-仙王|武圣关羽|4130
-仙王|齐天大圣|4130
-仙王|青龙偃月|570
-仙王|定海神针|570
-仙王|百相天尊|4130
-仙王|万象玄锋|570
-仙王|孙尚香|570
-仙王|枭姬铁拳|190
-仙王|将魂师|4130
-仙王|镇魂灵斧|570
-仙王|重阳祖师|4130
-仙王|真武玄钧|570
-圣藏|泳池派对|13500
-圣藏|皇图霸业|13500
-圣藏|阴阳法王|13500
-圣藏|太古神王|10000
-圣藏|葱葱辣年|22500
-圣藏|玄影修罗|45000
-圣藏|剑出江南|14000
-圣藏|沙漠孤影|14000
-圣藏|雪中悍刀|14000
-圣藏|摸金校尉|840
-圣藏|幻海云璃|15000
-圣藏|太空律动|13500
-圣藏|全场最佳|15000
-圣藏|大圣归来|15630
-圣藏|等你下课|14500
-圣藏|梨园戏梦|18180
-圣藏|伏魔天师|15000
-圣藏|云鬓花颜|15000
-圣藏|灵界天尊|15000
-圣藏|紫夜流光|15000
-圣藏|苍山负雪|40000
-圣藏|云梦仙歌|45000
-圣藏|山河锦绣|15000
-圣藏|疯狂小丑|15000
-圣藏|极品家丁|15000
-丹青壁画|粽横四海|8250
-丹青壁画|激情夏日|8250
-丹青壁画|画枕云烟|340
-丹青壁画|大烧赤壁|8250
-丹青壁画|青丘幻境|8250
-丹青壁画|冠军登场|8250
-丹青壁画|北冥玄武|8250
-丹青壁画|剑破苍穹|8250
-丹青壁画|寒露凝秋|8250
-古经|九曜护体珠|420
-古经|幽魄旋舞咒|420
-古经|流浪行星|4050
-古经|千颜绘卷|675
-古经|万剑归宗|5400
-古经|纯阳罡气|17100
-古经|太平要术|10000
-古经|莓好时光|8000
-古经|佛怒火莲|10000
-法相|暗夜死神|225
-法相|不动明王|1888
-法相|上古火神|568
-法相|阴阳法王|4500
-法相|霸王项羽|4500
-法相|太古神王|4500
-法相|魔本是道|568
-法相|净坛使者|4050
-机甲|飓风猎鹰|500
-机甲|飓风猎鹰·幽荧|500
-机甲|飓风猎鹰·紫电|500
-机甲|飓风猎鹰·惊芒|500
-机甲|飓风猎鹰·绯红|500
-机甲|终焉战士|1000
-机甲|终焉战士·衰变|1000
-机甲|终焉战士·零度|1000
-机甲|终焉战士·烈阳|1000
-机甲|终焉战士·业火|1000
-机甲|裁决天使|5000
-机甲|裁决天使·辐光|5000
-机甲|裁决天使·苍穹|5000
-机甲|裁决天使·雷殛|5000
-机甲|裁决天使·砂金|5000
-机甲|绝地武者（对应的染色）|4050
-机甲|裁决虚空机甲芯片一套|1000
-机甲|终焉战士机甲芯片一套|1000
-机甲|绝地武士机甲芯片一套|1000
-机甲|普通装备|1600
-机甲|法器|2400
-绝世神武|量天玄尺|4130
-绝世神武|霸王神戟|4130
-绝世神武|摩睺金杵|4130
-绝世神武|万仞龙渊|4130
-双骑|至尊·黑暗骑士|4000
-双骑|至尊·黄金幻影|4000
-双骑|至尊·永恒花嫁|4000
-双骑|至尊·浮云幻月|4000
-双骑|至尊·霓虹魅影|4000
-传闻|飞龙在天|4000
-传闻|全息幻影|4000
-传闻|倾世红颜|4000
-传闻|大话西游|4000
-名片|全息幻影|6000
-名片|飞龙在天|6000
-名片|花醉良辰|6000
-名片|大道争锋|6000
-名片|凤舞九天|6000
-界域|大雷音寺|675
-界域|永恒国度|1500
-界域|血海飘香|675
-界域|量子霓虹|3750
-界域|慈悲莲心|675
-界域|天帝镇魔|675
-界域|沧澜龙吟|2700
-界域|年华祈愿|10500
-界域|玄冥轮回|17100
-界域|足球宝贝|10000
-界域|混元无极|6000
-界域|四圣神域|8000
-异火|红莲业火|1000
-异火|凛冬冽焰|1500
-异火|琉璃心焰|8000
-异火|万木青焱|1000
-异火|青莲妖火|12000
-圣龙|皇权三相龙|488
-圣龙|翡翠毒龙|600
-圣龙|暗渊护命龙|300
-圣龙|双生龙鲤|3000
-圣龙|圣辉煌龙|6000
-圣龙|海渊圣女|600
-圣龙|焚天三劫龙|675
-圣龙|西陵魔龙|6000
-圣龙|南国纸鸢|6000
-圣龙|千焱狱龙|10500
-圣龙|煌威天龙|10500
-圣龙|大浮屠塔|6000
-圣龙|沧溟烈焰|10500
-圣龙|圣鲲游龙|17100
-圣龙|机动霸王|25650
-圣龙|夏日冲浪|10000
-圣龙|筑梦飞船|10000
-圣龙|冥火飞凰|10000
-圣龙|蓝电神龙|3000
-圣龙|玄霜劫龙|10000
-羽翼|鸾羽惊鸿·朱雀|3000
-羽翼|鸾羽惊鸿·孔雀|3000
-羽翼|鸾羽惊鸿·青鸾|3000
-羽翼|鸾羽惊鸿·玄鸟|3000
-羽翼|鸾羽惊鸿·金乌|3000
-羽翼|雷池圣羽|200
-法宝|四相宝轮·金刚|3000
-法宝|四相宝轮·明王|3000
-法宝|四相宝轮·妙音|3000
-法宝|四相宝轮·伽蓝|3000
-法宝|四相宝轮·慈航|3000
-法宝|仙玉净瓶|200
-法宝|镇仙妖铃|200
-神兵|天狼啸月·炎波|3000
-神兵|天狼啸月·毒障|3000
-神兵|天狼啸月·冥渊|3000
-神兵|天狼啸月·寒髓|3000
-神兵|天狼啸月·照胆|3000
-神兵|神锋昆吾|300
-神兵|妖刀龙牙|300
-神兵|太皇神剑|300
-神兵|龙腾之刃|300
-神兵|倚天剑|2400
-神兵|屠龙刀|6000
-灵宠|超能天使·启明|3000
-灵宠|超能天使·流萤|3000
-灵宠|超能天使·湮灭|3000
-灵宠|超能天使·逆熵|3000
-灵宠|超能天使·泰坦|3000
-灵宠|青羽云瑶|200
-坐骑|九尾天狐·逐日|3000
-坐骑|九尾天狐·建木|3000
-坐骑|九尾天狐·摘星|3000
-坐骑|九尾天狐·琉璃|3000
-坐骑|九尾天狐·墨渊|3000
-坐骑|暴打策划|200
-坐骑|仙鹿神车|200
-坐骑|无天黑莲|200
-坐骑|星梦奇缘|200
-坐骑|机械暴龙|200
-坐骑|煌金神龙|300
-坐骑|不灭龙皇|400
-坐骑|玄夜神龙|600
-坐骑|荒古应龙|600
-坐骑|太古烛龙|1130
-坐骑|暴力摩托|1130
-坐骑|修罗魔龙|1130
-剑灵|九幽魔焰·霜华|3000
-剑灵|九幽魔焰·流烬|3000
-剑灵|九幽魔焰·春山|3000
-剑灵|九幽魔焰·冥渊|3000
-剑灵|九幽魔焰·琥珀|3000
-剑灵|大海无量|300
-化鲲|擎天巨鲲·晶骸|3000
-化鲲|擎天巨鲲·焦土|3000
-化鲲|擎天巨鲲·吞星|3000
-化鲲|擎天巨鲲·白洞|3000
-化鲲|擎天巨鲲·末日|3000
-道具|粉色仙石|60
-道具|金色仙石|180
-道具|幻色仙石|360
-道具|SS级灵饰一套|150
-道具|SSS级灵饰一套|480
-道具|兽源石|100
-道具|兽金石|300
-道具|红5星神兽自选包|120
-道具|粉5星兽角|360
-道具|粉5星兽蹄|360
-道具|粉5星兽盔|360
-道具|粉5星兽爪|360
-道具|粉5星兽环|360
-道具|高级羽翼精华|1
-道具|高级法宝精华|1
-道具|高级神兵精华|1
-道具|高级剑灵精华|1
-道具|盘龙精魄|30
-道具|灵宠飞升丹|30
-道具|无上符文|200
-道具|界域拓展卡|1000
-道具|古经拓展卡|1000
-道具|机甲拓展卡|2000
-道具|神兽拓展卡|2000
-道具|仙王拓展卡|1000
-道具|菩提心|30
-道具|龙元精魄|30
-道具|仙力丹|30
-道具|大仙力丹|60
-道具|仙武套装石|1
-道具|仙武套装石·链|80
-道具|仙武套装石·佩|80
-道具|仙武套装石·戒|80
-道具|仙武套装石·镯|80
-道具|圣武套装石|200
-道具|圣武套装石·链|200
-道具|圣武套装石·佩|200
-道具|圣武套装石·戒|200
-道具|圣武套装石·镯|200
-道具|神武套装石·帽|2
-道具|神武套装石·衣|2
-道具|神武套装石·腿|2
-道具|神武套装石·鞋|2
-道具|神武套装石·武|2
-道具|神武套装石·腕|2`;
+  var RAW = `唯一定制|太古龙皇|50000|超高伤害大范围主动伤害技能
+唯一定制|冥渊玄武|50000|受到致命伤害时自身进入绝对无敌状态
+唯一定制|不死神凰|50000|血量降低到50%时获取最大生命值百分百的护盾
+唯一定制|吞天白虎|50000|造成伤害时概率释放范围攻击且提升自身伤害
+洪荒帝藏|绣春之刀|13000|
+洪荒帝藏|敦煌飞天|10000|
+洪荒帝藏|未来战士|488|
+洪荒帝藏|海盗船长|488|
+洪荒帝藏|仙帝传承|1200|
+洪荒帝藏|告白气球|14200|
+洪荒帝藏|禅天圣主|3588|
+洪荒帝藏|夜阑沧海|1000|
+洪荒帝藏|踏剑寻仙|1000|
+洪荒帝藏|冥烛照夜|3000|
+洪荒帝藏|银河机神|7500|
+洪荒帝藏|梅笺绽雪|1400|
+仙王|姑射仙子|188|
+仙王|通天教主|188|
+仙王|龙皇紫妍|188|
+仙王|昊天大帝|568|
+仙王|万妖女王|568|
+仙王|战神蚩尤|568|
+仙王|阴阳法王|1688|
+仙王|霸王项羽|4125|
+仙王|太古神王|1688|
+仙王|东皇太一|4125|
+仙王|冰魄云杖|125|
+仙王|通天圣枪|125|
+仙王|传世神剑|375|
+仙王|万妖灵扇|375|
+仙王|封神仙笔|1125|
+仙王|方天魔戟|1125|
+仙王|太古仙器|1125|
+仙王|龙魄仙笛|125|
+仙王|破日神弓|1125|
+仙王|熊猫仙人|4200|
+仙王|流云双棍|600|
+仙王|武圣关羽|4130|
+仙王|齐天大圣|4130|
+仙王|青龙偃月|570|
+仙王|定海神针|570|
+仙王|百相天尊|4130|
+仙王|万象玄锋|570|
+仙王|孙尚香|570|
+仙王|枭姬铁拳|190|
+仙王|将魂师|4130|
+仙王|镇魂灵斧|570|
+仙王|重阳祖师|4130|
+仙王|真武玄钧|570|
+圣藏|泳池派对|13500|
+圣藏|皇图霸业|13500|
+圣藏|阴阳法王|13500|
+圣藏|太古神王|10000|
+圣藏|葱葱辣年|22500|
+圣藏|玄影修罗|45000|
+圣藏|剑出江南|14000|
+圣藏|沙漠孤影|14000|
+圣藏|雪中悍刀|14000|
+圣藏|摸金校尉|840|
+圣藏|幻海云璃|15000|
+圣藏|太空律动|13500|
+圣藏|全场最佳|15000|
+圣藏|大圣归来|15630|含仙王：齐天大圣
+圣藏|等你下课|14500|
+圣藏|梨园戏梦|18180|含仙王：百相天尊+法相：明武汉相（造成沉默）
+圣藏|伏魔天师|15000|
+圣藏|云鬓花颜|15000|
+圣藏|灵界天尊|15000|
+圣藏|紫夜流光|15000|
+圣藏|苍山负雪|40000|
+圣藏|云梦仙歌|45000|
+圣藏|山河锦绣|15000|
+圣藏|疯狂小丑|15000|
+圣藏|极品家丁|15000|
+丹青壁画|粽横四海|8250|
+丹青壁画|激情夏日|8250|
+丹青壁画|画枕云烟|340|
+丹青壁画|大烧赤壁|8250|
+丹青壁画|青丘幻境|8250|
+丹青壁画|冠军登场|8250|
+丹青壁画|北冥玄武|8250|
+丹青壁画|剑破苍穹|8250|
+丹青壁画|寒露凝秋|8250|
+古经|九曜护体珠|420|
+古经|幽魄旋舞咒|420|
+古经|流浪行星|4050|
+古经|千颜绘卷|675|
+古经|万剑归宗|5400|
+古经|纯阳罡气|17100|
+古经|太平要术|10000|
+古经|莓好时光|8000|
+古经|佛怒火莲|10000|降低对方攻击，提升自身暴击
+法相|暗夜死神|225|
+法相|不动明王|1888|
+法相|上古火神|568|
+法相|阴阳法王|4500|
+法相|霸王项羽|4500|
+法相|太古神王|4500|
+法相|魔本是道|568|
+法相|净坛使者|4050|
+机甲|飓风猎鹰|500|
+机甲|飓风猎鹰·幽荧|500|
+机甲|飓风猎鹰·紫电|500|
+机甲|飓风猎鹰·惊芒|500|
+机甲|飓风猎鹰·绯红|500|
+机甲|终焉战士|1000|
+机甲|终焉战士·衰变|1000|
+机甲|终焉战士·零度|1000|
+机甲|终焉战士·烈阳|1000|
+机甲|终焉战士·业火|1000|
+机甲|裁决天使|5000|
+机甲|裁决天使·辐光|5000|
+机甲|裁决天使·苍穹|5000|
+机甲|裁决天使·雷殛|5000|
+机甲|裁决天使·砂金|5000|
+机甲|绝地武者（对应的染色）|4050|
+机甲|裁决虚空机甲芯片一套|1000|
+机甲|终焉战士机甲芯片一套|1000|
+机甲|绝地武士机甲芯片一套|1000|
+机甲|普通装备|1600|
+机甲|法器|2400|
+绝世神武|量天玄尺|4130|提升攻击力，破甲伤害
+绝世神武|霸王神戟|4130|
+绝世神武|摩睺金杵|4130|
+绝世神武|万仞龙渊|4130|
+双骑|至尊·黑暗骑士|4000|
+双骑|至尊·黄金幻影|4000|
+双骑|至尊·永恒花嫁|4000|
+双骑|至尊·浮云幻月|4000|
+双骑|至尊·霓虹魅影|4000|
+传闻|飞龙在天|4000|
+传闻|全息幻影|4000|
+传闻|倾世红颜|4000|
+传闻|大话西游|4000|
+名片|全息幻影|6000|
+名片|飞龙在天|6000|
+名片|花醉良辰|6000|
+名片|大道争锋|6000|
+名片|凤舞九天|6000|
+界域|大雷音寺|675|
+界域|永恒国度|1500|
+界域|血海飘香|675|
+界域|量子霓虹|3750|
+界域|慈悲莲心|675|
+界域|天帝镇魔|675|
+界域|沧澜龙吟|2700|
+界域|年华祈愿|10500|
+界域|玄冥轮回|17100|
+界域|足球宝贝|10000|范围持续伤害
+界域|混元无极|6000|
+界域|四圣神域|8000|
+异火|红莲业火|1000|
+异火|凛冬冽焰|1500|
+异火|琉璃心焰|8000|恢复护盾，增加减伤
+异火|万木青焱|1000|
+异火|青莲妖火|12000|
+圣龙|皇权三相龙|488|
+圣龙|翡翠毒龙|600|
+圣龙|暗渊护命龙|300|
+圣龙|双生龙鲤|3000|
+圣龙|圣辉煌龙|6000|概率造成额外伤害
+圣龙|海渊圣女|600|
+圣龙|焚天三劫龙|675|
+圣龙|西陵魔龙|6000|
+圣龙|南国纸鸢|6000|
+圣龙|千焱狱龙|10500|残血时免疫伤害
+圣龙|煌威天龙|10500|
+圣龙|大浮屠塔|6000|
+圣龙|沧溟烈焰|10500|
+圣龙|圣鲲游龙|17100|
+圣龙|机动霸王|25650|
+圣龙|夏日冲浪|10000|
+圣龙|筑梦飞船|10000|
+圣龙|冥火飞凰|10000|
+圣龙|蓝电神龙|3000|
+圣龙|玄霜劫龙|10000|
+羽翼|鸾羽惊鸿·朱雀|3000|
+羽翼|鸾羽惊鸿·孔雀|3000|
+羽翼|鸾羽惊鸿·青鸾|3000|
+羽翼|鸾羽惊鸿·玄鸟|3000|
+羽翼|鸾羽惊鸿·金乌|3000|
+羽翼|雷池圣羽|200|
+法宝|四相宝轮·金刚|3000|
+法宝|四相宝轮·明王|3000|
+法宝|四相宝轮·妙音|3000|
+法宝|四相宝轮·伽蓝|3000|
+法宝|四相宝轮·慈航|3000|
+法宝|仙玉净瓶|200|
+法宝|镇仙妖铃|200|
+神兵|天狼啸月·炎波|3000|
+神兵|天狼啸月·毒障|3000|
+神兵|天狼啸月·冥渊|3000|
+神兵|天狼啸月·寒髓|3000|
+神兵|天狼啸月·照胆|3000|
+神兵|神锋昆吾|300|
+神兵|妖刀龙牙|300|
+神兵|太皇神剑|300|
+神兵|龙腾之刃|300|
+神兵|倚天剑|2400|
+神兵|屠龙刀|6000|
+灵宠|超能天使·启明|3000|
+灵宠|超能天使·流萤|3000|
+灵宠|超能天使·湮灭|3000|
+灵宠|超能天使·逆熵|3000|
+灵宠|超能天使·泰坦|3000|
+灵宠|青羽云瑶|200|
+坐骑|九尾天狐·逐日|3000|
+坐骑|九尾天狐·建木|3000|
+坐骑|九尾天狐·摘星|3000|
+坐骑|九尾天狐·琉璃|3000|
+坐骑|九尾天狐·墨渊|3000|
+坐骑|暴打策划|200|
+坐骑|仙鹿神车|200|
+坐骑|无天黑莲|200|
+坐骑|星梦奇缘|200|
+坐骑|机械暴龙|200|
+坐骑|煌金神龙|300|
+坐骑|不灭龙皇|400|
+坐骑|玄夜神龙|600|
+坐骑|荒古应龙|600|
+坐骑|太古烛龙|1130|
+坐骑|暴力摩托|1130|
+坐骑|修罗魔龙|1130|
+剑灵|九幽魔焰·霜华|3000|
+剑灵|九幽魔焰·流烬|3000|
+剑灵|九幽魔焰·春山|3000|
+剑灵|九幽魔焰·冥渊|3000|
+剑灵|九幽魔焰·琥珀|3000|
+剑灵|大海无量|300|
+化鲲|擎天巨鲲·晶骸|3000|
+化鲲|擎天巨鲲·焦土|3000|
+化鲲|擎天巨鲲·吞星|3000|
+化鲲|擎天巨鲲·白洞|3000|
+化鲲|擎天巨鲲·末日|3000|
+道具|粉色仙石|60|
+道具|金色仙石|180|
+道具|幻色仙石|360|
+道具|SS级灵饰一套|150|
+道具|SSS级灵饰一套|480|
+道具|兽源石|100|
+道具|兽金石|300|
+道具|红5星神兽自选包|120|
+道具|粉5星兽角|360|
+道具|粉5星兽蹄|360|
+道具|粉5星兽盔|360|
+道具|粉5星兽爪|360|
+道具|粉5星兽环|360|
+道具|高级羽翼精华|1|
+道具|高级法宝精华|1|
+道具|高级神兵精华|1|
+道具|高级剑灵精华|1|
+道具|盘龙精魄|30|
+道具|灵宠飞升丹|30|
+道具|无上符文|200|
+道具|界域拓展卡|1000|
+道具|古经拓展卡|1000|
+道具|机甲拓展卡|2000|
+道具|神兽拓展卡|2000|
+道具|仙王拓展卡|1000|
+道具|菩提心|30|
+道具|龙元精魄|30|
+道具|仙力丹|30|
+道具|大仙力丹|60|
+道具|仙武套装石|1|
+道具|仙武套装石·链|80|
+道具|仙武套装石·佩|80|
+道具|仙武套装石·戒|80|
+道具|仙武套装石·镯|80|
+道具|圣武套装石|200|
+道具|圣武套装石·链|200|
+道具|圣武套装石·佩|200|
+道具|圣武套装石·戒|200|
+道具|圣武套装石·镯|200|
+道具|神武套装石·帽|2|
+道具|神武套装石·衣|2|
+道具|神武套装石·腿|2|
+道具|神武套装石·鞋|2|
+道具|神武套装石·武|2|
+道具|神武套装石·腕|2|`;
 
   var items = RAW.split("\n").map(function (line, index) {
     var parts = line.split("|");
-    return { index: index, system: parts[0], name: parts[1], points: Number(parts[2]) };
+    return { index: index, system: parts[0], name: parts[1], desc: parts[3] || "", points: Number(parts[2]) };
   });
 
   var dailyEl = document.getElementById("daily-input");
@@ -555,8 +564,10 @@
   var countEl = document.getElementById("picked-count");
   var barEl = document.getElementById("bar-fill");
 
-  var selected = new Set();
+  var selected = new Map(); // 道具索引 → 数量（默认 1）
   var activeSystem = "全部";
+
+  var SCORE_MIN_DAILY = 500; // 单日充值达到该金额才开始计分（累计充值不受此门槛影响）
 
   var DAILY_TIERS = [
     [1000, 0.5], [2000, 1], [5000, 1.5], [7000, 2], [10000, 2.5],
@@ -612,14 +623,24 @@
       bonus: bonus.value,
       bonusCount: bonus.count,
       rate: rate,
-      points: (daily >= 500 ? exact(daily * rate) : 0) + bonus.value
+      points: (daily >= SCORE_MIN_DAILY ? exact(daily * rate) : 0) + bonus.value
     };
   }
   function budget() { return calc().points; }
   function used() {
     var sum = 0;
-    selected.forEach(function (i) { sum += items[i].points; });
+    selected.forEach(function (qty, i) { sum = exact(sum + items[i].points * qty); });
     return sum;
+  }
+  function countTotal() {
+    var n = 0;
+    selected.forEach(function (qty) { n += qty; });
+    return n;
+  }
+  function pickedList() {
+    return Array.from(selected.entries()).map(function (entry) {
+      return { it: items[entry[0]], qty: entry[1] };
+    });
   }
 
   var systems = [];
@@ -642,7 +663,7 @@
     var remain = budget() - used();
     var list = items.filter(function (it) {
       if (activeSystem !== "全部" && it.system !== activeSystem) return false;
-      if (q && it.name.toLowerCase().indexOf(q) < 0 && it.system.toLowerCase().indexOf(q) < 0) return false;
+      if (q && it.name.toLowerCase().indexOf(q) < 0 && it.system.toLowerCase().indexOf(q) < 0 && it.desc.toLowerCase().indexOf(q) < 0) return false;
       if (affordableEl.checked && it.points > remain) return false;
       return true;
     });
@@ -657,8 +678,7 @@
     var list = visibleItems();
     var B = budget();
     var remain = B - used();
-    var affordableCount = items.filter(function (it) { return it.points <= remain; }).length;
-    listMetaEl.textContent = "显示 " + list.length + " / " + items.length + " 项 · 当前积分可兑 " + affordableCount + " 项";
+    listMetaEl.textContent = "显示 " + list.length + " / " + items.length + " 项 · 当前积分可兑 " + items.filter(function (it) { return it.points <= remain; }).length + " 项";
 
     if (!list.length) {
       listEl.innerHTML = '<div class="empty">没有匹配的道具，换个关键词或系统看看</div>';
@@ -684,6 +704,11 @@
       name.textContent = it.name;
       name.title = it.name;
 
+      var desc = document.createElement("span");
+      desc.className = "item-desc";
+      desc.textContent = it.desc;
+      if (it.desc) desc.title = it.desc;
+
       var pts = document.createElement("span");
       pts.className = "item-points";
       pts.textContent = group(it.points);
@@ -698,7 +723,7 @@
         if (selected.has(it.index)) selected.delete(it.index);
         else {
           if (it.points > remain) return;
-          selected.add(it.index);
+          selected.set(it.index, 1);
         }
         renderAll();
       }
@@ -708,47 +733,90 @@
         if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
       });
 
-      row.appendChild(sys); row.appendChild(name); row.appendChild(pts); row.appendChild(btn);
+      row.appendChild(sys); row.appendChild(name); row.appendChild(desc); row.appendChild(pts); row.appendChild(btn);
       frag.appendChild(row);
     });
     listEl.replaceChildren(frag);
   }
 
-  function renderBasket() {
-    var B = budget();
+  // 修改数量：实时更新合计；失焦（change）时再整体重绘做规范化
+  function setQty(i, input, isFinal) {
+    var raw = Number(input.value);
+    if (!Number.isFinite(raw) || raw < 1) {
+      if (isFinal) input.value = String(selected.get(i));
+      return;
+    }
+    var q = Math.floor(raw);
+    // 受可用积分约束：其余道具占用之外的积分最多能买几件
+    var others = 0;
+    selected.forEach(function (v, idx) { if (idx !== i) others = exact(others + items[idx].points * v); });
+    var room = Math.max(0, exact(budget() - others));
+    var max = Math.floor(exact(room / items[i].points));
+    if (max < 1) max = 1;
+    if (q > max) {
+      q = max;
+      toast("积分不足，数量已调至 " + q);
+    }
+    selected.set(i, q);
+    if (isFinal) input.value = String(q);
+    renderAll(!isFinal);
+  }
+
+  function renderBasket(skipPicked) {
     var total = used();
-    var left = B - total;
+    countEl.textContent = countTotal() + " 件";
+    var B = budget();
+    var left = exact(B - total);
     usedEl.textContent = group(total);
     leftEl.textContent = group(left);
     usedEl.classList.toggle("over", left < 0);
     leftEl.classList.toggle("over", left < 0);
-    countEl.textContent = selected.size + " 件";
     barEl.style.width = (B > 0 ? Math.min(100, Math.max(0, total / B * 100)) : 0) + "%";
     barEl.classList.toggle("over", left < 0);
 
+    if (skipPicked) return;
     if (!selected.size) {
       pickedEl.innerHTML = '<div class="picked-empty">还没有选道具</div>';
       return;
     }
     var frag = document.createDocumentFragment();
-    Array.from(selected).forEach(function (i) {
-      var it = items[i];
+    pickedList().forEach(function (p) {
+      var it = p.it, i = it.index;
       var row = document.createElement("div");
       row.className = "picked-item";
       var name = document.createElement("span");
       name.className = "picked-name";
       name.textContent = it.name;
-      name.title = it.system + " · " + it.name;
+      name.title = it.system + " · " + it.name + " · 单价 " + group(it.points) + " 分";
+
+      var qty = document.createElement("span");
+      qty.className = "qty";
+      var times = document.createElement("span");
+      times.textContent = "×";
+      var input = document.createElement("input");
+      input.type = "number";
+      input.min = "1";
+      input.step = "1";
+      input.className = "qty-input";
+      input.value = String(p.qty);
+      input.title = "数量，默认 1";
+      input.setAttribute("aria-label", it.name + " 数量");
+      input.addEventListener("input", function () { setQty(i, input, false); });
+      input.addEventListener("change", function () { setQty(i, input, true); });
+      qty.appendChild(times); qty.appendChild(input);
+
       var pts = document.createElement("span");
       pts.className = "picked-points";
-      pts.textContent = group(it.points);
+      pts.textContent = group(exact(it.points * p.qty));
+      pts.title = group(it.points) + " 分 × " + p.qty;
+
       var rm = document.createElement("button");
       rm.type = "button";
       rm.className = "remove";
       rm.textContent = "×";
       rm.title = "移除";
       rm.addEventListener("click", function () { selected.delete(i); renderAll(); });
-      row.appendChild(name); row.appendChild(pts); row.appendChild(rm);
+      row.appendChild(name); row.appendChild(qty); row.appendChild(pts); row.appendChild(rm);
       frag.appendChild(row);
     });
     pickedEl.replaceChildren(frag);
@@ -763,13 +831,13 @@
     toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
   }
 
-  function renderAll() {
+  function renderAll(skipPicked) {
     var c = calc();
     pointsEl.textContent = group(c.points);
     pointsMetaEl.textContent = "总倍率 " + rateText(c.rate) + " = 4 + " + rateText(c.dailyRate) + " + " + rateText(c.historyRate) + " · 赠送 +" + group(c.bonus);
     pointsBox.title = "基础 4 + 单日 " + rateText(c.dailyRate) + " + 累计 " + rateText(c.historyRate) + "；单日达标赠送 +" + group(c.bonus) + " 分（" + c.bonusCount + " 档叠加）";
     renderList();
-    renderBasket();
+    renderBasket(skipPicked);
   }
 
   function onRechargeChange() {
@@ -832,20 +900,24 @@
     btn.addEventListener("click", function () {
       closeCopyMenu();
       if (!selected.size) { toast("请先选择道具"); return; }
-      if (used() > budget()) { toast("当前积分不足，请调整清单"); return; }
-      var picked = items.filter(function (it) { return selected.has(it.index); });
+      var picked = pickedList();
       var text, message;
       if (btn.dataset.mode === "points") {
+        if (used() > budget()) { toast("当前积分不足，请调整清单"); return; }
         var c = calc();
         var lines = ["单日充值：" + group(c.daily) + "｜总充值：" + group(c.totalRecharge) + "｜倍率：" + rateText(c.rate) + "｜积分：" + group(c.points)];
-        picked.forEach(function (it, n) {
-          lines.push((n + 1) + ". " + it.name + " · " + group(it.points) + " 分");
+        picked.forEach(function (p, n) {
+          var line = (n + 1) + ". " + p.it.name + (p.qty > 1 ? " ×" + p.qty : "")
+            + " · " + group(exact(p.it.points * p.qty)) + " 分";
+          lines.push(line);
         });
-        lines.push("合计 " + group(used()) + " 分，剩余 " + group(budget() - used()) + " 分");
+        lines.push("合计 " + group(used()) + " 分，剩余 " + group(exact(budget() - used())) + " 分");
         text = lines.join("\n");
         message = "带积分清单已复制";
       } else {
-        text = picked.map(function (it) { return "· " + it.system + "：" + it.name; }).join("\n");
+        text = picked.map(function (p) {
+          return "· " + p.it.system + "：" + p.it.name + (p.qty > 1 ? " ×" + p.qty : "");
+        }).join("\n");
         message = "道具列表已复制";
       }
       copyText(text, message);
