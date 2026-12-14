@@ -55,6 +55,7 @@
         id: "ddzf", name: "大道争锋", version: "", color: "#f5b50a", collapsed: false,
         features: [
           { id: "ddzf-mail", name: "大道邮件", url: "https://liangtz0518.github.io/gamehub/GameHub/ylurl/ddzf.html", description: "大道争锋邮件工具" },
+          { id: "ddzf-score", name: "大道算分", url: "https://liangtz0518.github.io/gamehub/GameHub/ylurl/ddzf1.html", description: "大道积分计算工具" },
         ],
       },
       {
@@ -117,6 +118,7 @@
     "xyss-mail":    '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6 8.5-6"/>',
     "xyss-score":   '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2M8 18h8"/>',
     "ddzf-mail":    '<path d="M3 6.5h18v12H3z"/><path d="m3 7 9 6 9-6"/><path d="M12 3.5v3"/>',
+    "ddzf-score":   '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h2M14 11h2M8 15h2M14 15h2M8 18h8"/>',
     "fmj-mail":     '<path d="M3 6.5h18v12H3z"/><path d="m3 7 9 6 9-6"/><path d="m10.5 12 1.2 1.2 2.3-2.5"/>',
     "sgqg-mail":    '<path d="M3 6.5h18v12H3z"/><path d="m3 7 9 6 9-6"/><circle cx="12" cy="12" r="1.4"/>',
     "gs-table":     '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11M15 9v11"/>',

@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>道具兑换助手</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --ink: #151a23;
+    --ink-2: #4c5668;
+    --ink-3: #7c8799;
+    --line: #e2e8f0;
+    --line-strong: #cbd5e1;
+    --accent: #2f5bd7;
+    --accent-soft: #eef2fd;
+    --good: #1b7358;
+    --good-soft: #e9f5f0;
+    --danger: #b42318;
+    --radius: 12px;
+    --shadow: 0 6px 18px rgba(21, 26, 35, .05);
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: #cdd9fb; color: #12224f; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .page { max-width: 1240px; margin: 0 auto; padding: 28px 20px 48px; }
+  h1 { font-size: 22px; font-weight: 650; letter-spacing: -.02em; margin: 0 0 18px; }
+
+  .budget-bar {
+    display: flex; align-items: flex-end; flex-wrap: wrap; gap: 18px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 16px;
+  }
+  .budget-field { flex: 0 0 260px; }
+  .budget-field label { display: block; font-size: 12px; font-weight: 650; color: var(--ink-2); margin-bottom: 6px; }
+  .input-wrap { position: relative; }
+  input[type="number"], input[type="search"], select {
+    width: 100%; height: 42px; border: 1px solid var(--line-strong); border-radius: 8px;
+    background: #fff; color: var(--ink); font: inherit; font-variant-numeric: tabular-nums;
+    transition: border-color .16s ease, box-shadow .16s ease;
+  }
+  input[type="number"] { padding: 0 46px 0 12px; font-size: 19px; font-weight: 650; }
+  input[type="search"], select { padding: 0 12px; font-size: 13px; }
+  input::placeholder { color: #a8b1bf; }
+  input[type="number"]:focus, input[type="search"]:focus, select:focus {
+    outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(47, 91, 215, .12);
+  }
+  .unit { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--ink-3); font-size: 12px; pointer-events: none; }
+  .points-out {
+    height: 42px; display: flex; flex-direction: column; justify-content: center;
+    padding: 3px 12px; border: 1px solid #b9c9f5; border-radius: 8px;
+    background: var(--accent-soft); color: #1e3f9e; font-variant-numeric: tabular-nums;
+  }
+  .points-main { display: flex; align-items: baseline; gap: 5px; font-size: 17px; font-weight: 650; line-height: 1.2; }
+  .points-out .unit { position: static; right: auto; top: auto; transform: none; color: #4f6fbd; font-size: 11px; }
+  .points-meta { font-size: 10px; color: #5270b8; line-height: 1.3; white-space: nowrap; }
+
+  .workspace { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .list-panel { overflow: hidden; }
+
+  .filters { display: flex; gap: 10px; padding: 16px 16px 12px; border-bottom: 1px solid var(--line); }
+  .filters .search { flex: 1 1 220px; }
+  .filters select { flex: 0 0 148px; cursor: pointer; }
+  .check { display: flex; align-items: center; gap: 7px; white-space: nowrap; font-size: 12px; color: var(--ink-2); cursor: pointer; }
+  .check input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+
+  .systems { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .chip {
+    height: 27px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line);
+    background: #fff; color: var(--ink-2); font: inherit; font-size: 12px; cursor: pointer;
+    transition: background .16s ease, border-color .16s ease, color .16s ease;
+  }
+  .chip:hover { border-color: #b9c9f5; color: var(--accent); }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+  .list-meta { padding: 10px 16px; font-size: 12px; color: var(--ink-3); border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+  .list-head, .item {
+    display: grid; grid-template-columns: 96px minmax(0, 1fr) 88px 74px; gap: 10px; align-items: center;
+    padding: 0 16px;
+  }
+  .list-head { height: 34px; font-size: 11px; color: var(--ink-3); border-bottom: 1px solid var(--line); background: #fafbfd; }
+  .list-head span:nth-child(3), .list-head span:nth-child(4) { text-align: right; }
+  .item-list { max-height: 520px; overflow-y: auto; }
+  .item { min-height: 42px; border-bottom: 1px solid #f0f3f7; cursor: pointer; }
+  .item:hover { background: #f8faff; }
+  .item.selected { background: var(--accent-soft); }
+  .item.locked .item-name, .item.locked .item-points { color: var(--ink-3); }
+  .sys-tag {
+    display: inline-block; max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font-size: 11px; color: var(--ink-2); background: #f1f4f8; border-radius: 5px; padding: 3px 6px;
+  }
+  .item.selected .sys-tag { background: #dde6fb; color: var(--accent); }
+  .item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .item-points { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13px; }
+  .pick {
+    height: 28px; width: 100%; border-radius: 6px; font: inherit; font-size: 12px; font-weight: 600;
+    border: 1px solid var(--line-strong); background: #fff; color: var(--ink-2); cursor: pointer;
+    transition: background .16s ease, color .16s ease, border-color .16s ease;
+  }
+  .pick:hover { border-color: var(--accent); color: var(--accent); }
+  .item.selected .pick { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .item.locked .pick { opacity: .45; cursor: not-allowed; }
+  .empty { padding: 40px 16px; text-align: center; color: var(--ink-3); font-size: 13px; }
+
+  .basket { padding: 18px; position: sticky; top: 16px; }
+  .basket h2 { margin: 0 0 14px; font-size: 14px; font-weight: 650; }
+  .basket h2 span { color: var(--ink-3); font-weight: 500; font-size: 12px; margin-left: 6px; }
+  .summary { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .stat { background: #f8fafc; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .stat-label { font-size: 11px; color: var(--ink-3); }
+  .stat-value { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .stat-value.over { color: var(--danger); }
+  .bar { height: 6px; border-radius: 999px; background: #edf1f6; overflow: hidden; margin-bottom: 14px; }
+  .bar-fill { height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .2s ease; }
+  .bar-fill.over { background: var(--danger); }
+  .picked { max-height: 320px; overflow-y: auto; border-top: 1px solid var(--line); }
+  .picked-empty { padding: 24px 0; text-align: center; color: var(--ink-3); font-size: 12px; }
+  .picked-item { display: flex; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid #f0f3f7; }
+  .picked-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
+  .picked-points { font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .remove {
+    width: 22px; height: 22px; flex: 0 0 22px; border-radius: 5px; border: 1px solid var(--line);
+    background: #fff; color: var(--ink-3); cursor: pointer; line-height: 1; font-size: 14px; padding: 0;
+  }
+  .remove:hover { border-color: #f3b5ae; color: var(--danger); background: #fef3f2; }
+  .basket-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  button.action {
+    height: 36px; border-radius: 8px; border: 1px solid var(--line-strong); background: #fff;
+    color: var(--ink-2); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+    transition: background .16s ease, border-color .16s ease;
+  }
+  button.action:hover { background: #f7f9fc; }
+  button.action.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.action.primary:hover { background: #254dbc; }
+  button.action.wide { grid-column: 1 / -1; }
+  .copy-wrap { position: relative; }
+  .copy-wrap button.action { width: 100%; }
+  .copy-menu {
+    position: absolute; bottom: calc(100% + 6px); right: 0; min-width: 160px; z-index: 20;
+    background: #fff; border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: 0 10px 24px rgba(21, 26, 35, .12); padding: 5px;
+  }
+  .copy-menu[hidden] { display: none; }
+  .copy-menu button {
+    display: block; width: 100%; text-align: left; padding: 8px 10px; border: 0; border-radius: 6px;
+    background: transparent; color: var(--ink-2); font: inherit; font-size: 12px; cursor: pointer;
+  }
+  .copy-menu button:hover { background: var(--accent-soft); color: var(--accent); }
+  .toast {
+    position: fixed; left: 50%; bottom: 28px; z-index: 60;
+    transform: translate(-50%, 10px); opacity: 0; pointer-events: none;
+    background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
+    box-shadow: 0 10px 26px rgba(21, 26, 35, .12); padding: 9px 16px; font-size: 13px;
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 900px) {
+    .workspace { grid-template-columns: 1fr; }
+    .basket { position: static; }
+    .budget-field { flex: 1 1 100%; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 20px 12px 36px; }
+    .filters { flex-wrap: wrap; }
+    .filters select { flex: 1 1 100%; }
+    .list-head, .item { grid-template-columns: 72px minmax(0, 1fr) 66px 60px; gap: 6px; padding: 0 10px; }
+    .sys-tag { max-width: 66px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>大道积分计算</h1>
+
+  <div class="budget-bar">
+    <div class="budget-field">
+      <label for="daily-input">单日充值金额</label>
+      <div class="input-wrap">
+        <input id="daily-input" type="number" inputmode="numeric" min="0" step="1" placeholder="例如 1000" autocomplete="off">
+        <span class="unit">元</span>
+      </div>
+    </div>
+    <div class="budget-field">
+      <label for="history-input">历史累计充值（不含当日）</label>
+      <div class="input-wrap">
+        <input id="history-input" type="number" inputmode="numeric" min="0" step="1" placeholder="例如 5000" autocomplete="off">
+        <span class="unit">元</span>
+      </div>
+    </div>
+    <div class="budget-field">
+      <label>可用积分</label>
+      <div class="points-out" id="points-box">
+        <div class="points-main"><span id="points">0</span><span class="unit">分</span></div>
+        <div class="points-meta" id="meta">总倍率 4 = 4 + 0 + 0 · 赠送 +0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="workspace">
+    <section class="panel list-panel" aria-label="道具列表">
+      <div class="filters">
+        <div class="search"><input id="search" type="search" placeholder="搜索道具名称或系统" autocomplete="off"></div>
+        <select id="sort" aria-label="排序方式">
+          <option value="default">默认</option>
+          <option value="asc">积分从低到高</option>
+          <option value="desc">积分从高到低</option>
+        </select>
+        <label class="check"><input id="affordable" type="checkbox">只看分够</label>
+      </div>
+      <div class="systems" id="systems"></div>
+      <div class="list-meta" id="list-meta"></div>
+      <div class="list-head"><span>系统</span><span>名称</span><span>积分</span><span style="text-align:right">操作</span></div>
+      <div class="item-list" id="item-list"></div>
+    </section>
+
+    <aside class="panel basket" aria-label="兑换清单">
+      <h2>兑换清单 <span id="picked-count">0 件</span></h2>
+      <div class="summary">
+        <div class="stat"><div class="stat-label">已用积分</div><div class="stat-value" id="used">0</div></div>
+        <div class="stat"><div class="stat-label">剩余积分</div><div class="stat-value" id="left">0</div></div>
+      </div>
+      <div class="bar"><div class="bar-fill" id="bar-fill"></div></div>
+      <div class="picked" id="picked"><div class="picked-empty">还没有选道具</div></div>
+      <div class="basket-actions">
+        <button type="button" class="action" id="clear">清空</button>
+        <div class="copy-wrap">
+          <button type="button" class="action primary" id="copy" aria-expanded="false">复制清单</button>
+          <div class="copy-menu" id="copy-menu" hidden>
+            <button type="button" data-mode="points">带积分复制</button>
+            <button type="button" data-mode="plain">纯道具列表</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var RAW = `唯一定制|太古龙皇|50000
+唯一定制|冥渊玄武|50000
+唯一定制|不死神凰|50000
+唯一定制|吞天白虎|50000
+洪荒帝藏|绣春之刀|13000
+洪荒帝藏|敦煌飞天|10000
+洪荒帝藏|未来战士|488
+洪荒帝藏|海盗船长|488
+洪荒帝藏|仙帝传承|1200
+洪荒帝藏|告白气球|14200
+洪荒帝藏|禅天圣主|3588
+洪荒帝藏|夜阑沧海|1000
+洪荒帝藏|踏剑寻仙|1000
+洪荒帝藏|冥烛照夜|3000
+洪荒帝藏|银河机神|7500
+洪荒帝藏|梅笺绽雪|1400
+仙王|姑射仙子|188
+仙王|通天教主|188
+仙王|龙皇紫妍|188
+仙王|昊天大帝|568
+仙王|万妖女王|568
+仙王|战神蚩尤|568
+仙王|阴阳法王|1688
+仙王|霸王项羽|4125
+仙王|太古神王|1688
+仙王|东皇太一|4125
+仙王|冰魄云杖|125
+仙王|通天圣枪|125
+仙王|传世神剑|375
+仙王|万妖灵扇|375
+仙王|封神仙笔|1125
+仙王|方天魔戟|1125
+仙王|太古仙器|1125
+仙王|龙魄仙笛|125
+仙王|破日神弓|1125
+仙王|熊猫仙人|4200
+仙王|流云双棍|600
+仙王|武圣关羽|4130
+仙王|齐天大圣|4130
+仙王|青龙偃月|570
+仙王|定海神针|570
+仙王|百相天尊|4130
+仙王|万象玄锋|570
+仙王|孙尚香|570
+仙王|枭姬铁拳|190
+仙王|将魂师|4130
+仙王|镇魂灵斧|570
+仙王|重阳祖师|4130
+仙王|真武玄钧|570
+圣藏|泳池派对|13500
+圣藏|皇图霸业|13500
+圣藏|阴阳法王|13500
+圣藏|太古神王|10000
+圣藏|葱葱辣年|22500
+圣藏|玄影修罗|45000
+圣藏|剑出江南|14000
+圣藏|沙漠孤影|14000
+圣藏|雪中悍刀|14000
+圣藏|摸金校尉|840
+圣藏|幻海云璃|15000
+圣藏|太空律动|13500
+圣藏|全场最佳|15000
+圣藏|大圣归来|15630
+圣藏|等你下课|14500
+圣藏|梨园戏梦|18180
+圣藏|伏魔天师|15000
+圣藏|云鬓花颜|15000
+圣藏|灵界天尊|15000
+圣藏|紫夜流光|15000
+圣藏|苍山负雪|40000
+圣藏|云梦仙歌|45000
+圣藏|山河锦绣|15000
+圣藏|疯狂小丑|15000
+圣藏|极品家丁|15000
+丹青壁画|粽横四海|8250
+丹青壁画|激情夏日|8250
+丹青壁画|画枕云烟|340
+丹青壁画|大烧赤壁|8250
+丹青壁画|青丘幻境|8250
+丹青壁画|冠军登场|8250
+丹青壁画|北冥玄武|8250
+丹青壁画|剑破苍穹|8250
+丹青壁画|寒露凝秋|8250
+古经|九曜护体珠|420
+古经|幽魄旋舞咒|420
+古经|流浪行星|4050
+古经|千颜绘卷|675
+古经|万剑归宗|5400
+古经|纯阳罡气|17100
+古经|太平要术|10000
+古经|莓好时光|8000
+古经|佛怒火莲|10000
+法相|暗夜死神|225
+法相|不动明王|1888
+法相|上古火神|568
+法相|阴阳法王|4500
+法相|霸王项羽|4500
+法相|太古神王|4500
+法相|魔本是道|568
+法相|净坛使者|4050
+机甲|飓风猎鹰|500
+机甲|飓风猎鹰·幽荧|500
+机甲|飓风猎鹰·紫电|500
+机甲|飓风猎鹰·惊芒|500
+机甲|飓风猎鹰·绯红|500
+机甲|终焉战士|1000
+机甲|终焉战士·衰变|1000
+机甲|终焉战士·零度|1000
+机甲|终焉战士·烈阳|1000
+机甲|终焉战士·业火|1000
+机甲|裁决天使|5000
+机甲|裁决天使·辐光|5000
+机甲|裁决天使·苍穹|5000
+机甲|裁决天使·雷殛|5000
+机甲|裁决天使·砂金|5000
+机甲|绝地武者（对应的染色）|4050
+机甲|裁决虚空机甲芯片一套|1000
+机甲|终焉战士机甲芯片一套|1000
+机甲|绝地武士机甲芯片一套|1000
+机甲|普通装备|1600
+机甲|法器|2400
+绝世神武|量天玄尺|4130
+绝世神武|霸王神戟|4130
+绝世神武|摩睺金杵|4130
+绝世神武|万仞龙渊|4130
+双骑|至尊·黑暗骑士|4000
+双骑|至尊·黄金幻影|4000
+双骑|至尊·永恒花嫁|4000
+双骑|至尊·浮云幻月|4000
+双骑|至尊·霓虹魅影|4000
+传闻|飞龙在天|4000
+传闻|全息幻影|4000
+传闻|倾世红颜|4000
+传闻|大话西游|4000
+名片|全息幻影|6000
+名片|飞龙在天|6000
+名片|花醉良辰|6000
+名片|大道争锋|6000
+名片|凤舞九天|6000
+界域|大雷音寺|675
+界域|永恒国度|1500
+界域|血海飘香|675
+界域|量子霓虹|3750
+界域|慈悲莲心|675
+界域|天帝镇魔|675
+界域|沧澜龙吟|2700
+界域|年华祈愿|10500
+界域|玄冥轮回|17100
+界域|足球宝贝|10000
+界域|混元无极|6000
+界域|四圣神域|8000
+异火|红莲业火|1000
+异火|凛冬冽焰|1500
+异火|琉璃心焰|8000
+异火|万木青焱|1000
+异火|青莲妖火|12000
+圣龙|皇权三相龙|488
+圣龙|翡翠毒龙|600
+圣龙|暗渊护命龙|300
+圣龙|双生龙鲤|3000
+圣龙|圣辉煌龙|6000
+圣龙|海渊圣女|600
+圣龙|焚天三劫龙|675
+圣龙|西陵魔龙|6000
+圣龙|南国纸鸢|6000
+圣龙|千焱狱龙|10500
+圣龙|煌威天龙|10500
+圣龙|大浮屠塔|6000
+圣龙|沧溟烈焰|10500
+圣龙|圣鲲游龙|17100
+圣龙|机动霸王|25650
+圣龙|夏日冲浪|10000
+圣龙|筑梦飞船|10000
+圣龙|冥火飞凰|10000
+圣龙|蓝电神龙|3000
+圣龙|玄霜劫龙|10000
+羽翼|鸾羽惊鸿·朱雀|3000
+羽翼|鸾羽惊鸿·孔雀|3000
+羽翼|鸾羽惊鸿·青鸾|3000
+羽翼|鸾羽惊鸿·玄鸟|3000
+羽翼|鸾羽惊鸿·金乌|3000
+羽翼|雷池圣羽|200
+法宝|四相宝轮·金刚|3000
+法宝|四相宝轮·明王|3000
+法宝|四相宝轮·妙音|3000
+法宝|四相宝轮·伽蓝|3000
+法宝|四相宝轮·慈航|3000
+法宝|仙玉净瓶|200
+法宝|镇仙妖铃|200
+神兵|天狼啸月·炎波|3000
+神兵|天狼啸月·毒障|3000
+神兵|天狼啸月·冥渊|3000
+神兵|天狼啸月·寒髓|3000
+神兵|天狼啸月·照胆|3000
+神兵|神锋昆吾|300
+神兵|妖刀龙牙|300
+神兵|太皇神剑|300
+神兵|龙腾之刃|300
+神兵|倚天剑|2400
+神兵|屠龙刀|6000
+灵宠|超能天使·启明|3000
+灵宠|超能天使·流萤|3000
+灵宠|超能天使·湮灭|3000
+灵宠|超能天使·逆熵|3000
+灵宠|超能天使·泰坦|3000
+灵宠|青羽云瑶|200
+坐骑|九尾天狐·逐日|3000
+坐骑|九尾天狐·建木|3000
+坐骑|九尾天狐·摘星|3000
+坐骑|九尾天狐·琉璃|3000
+坐骑|九尾天狐·墨渊|3000
+坐骑|暴打策划|200
+坐骑|仙鹿神车|200
+坐骑|无天黑莲|200
+坐骑|星梦奇缘|200
+坐骑|机械暴龙|200
+坐骑|煌金神龙|300
+坐骑|不灭龙皇|400
+坐骑|玄夜神龙|600
+坐骑|荒古应龙|600
+坐骑|太古烛龙|1130
+坐骑|暴力摩托|1130
+坐骑|修罗魔龙|1130
+剑灵|九幽魔焰·霜华|3000
+剑灵|九幽魔焰·流烬|3000
+剑灵|九幽魔焰·春山|3000
+剑灵|九幽魔焰·冥渊|3000
+剑灵|九幽魔焰·琥珀|3000
+剑灵|大海无量|300
+化鲲|擎天巨鲲·晶骸|3000
+化鲲|擎天巨鲲·焦土|3000
+化鲲|擎天巨鲲·吞星|3000
+化鲲|擎天巨鲲·白洞|3000
+化鲲|擎天巨鲲·末日|3000
+道具|粉色仙石|60
+道具|金色仙石|180
+道具|幻色仙石|360
+道具|SS级灵饰一套|150
+道具|SSS级灵饰一套|480
+道具|兽源石|100
+道具|兽金石|300
+道具|红5星神兽自选包|120
+道具|粉5星兽角|360
+道具|粉5星兽蹄|360
+道具|粉5星兽盔|360
+道具|粉5星兽爪|360
+道具|粉5星兽环|360
+道具|高级羽翼精华|1
+道具|高级法宝精华|1
+道具|高级神兵精华|1
+道具|高级剑灵精华|1
+道具|盘龙精魄|30
+道具|灵宠飞升丹|30
+道具|无上符文|200
+道具|界域拓展卡|1000
+道具|古经拓展卡|1000
+道具|机甲拓展卡|2000
+道具|神兽拓展卡|2000
+道具|仙王拓展卡|1000
+道具|菩提心|30
+道具|龙元精魄|30
+道具|仙力丹|30
+道具|大仙力丹|60
+道具|仙武套装石|1
+道具|仙武套装石·链|80
+道具|仙武套装石·佩|80
+道具|仙武套装石·戒|80
+道具|仙武套装石·镯|80
+道具|圣武套装石|200
+道具|圣武套装石·链|200
+道具|圣武套装石·佩|200
+道具|圣武套装石·戒|200
+道具|圣武套装石·镯|200
+道具|神武套装石·帽|2
+道具|神武套装石·衣|2
+道具|神武套装石·腿|2
+道具|神武套装石·鞋|2
+道具|神武套装石·武|2
+道具|神武套装石·腕|2`;
+
+  var items = RAW.split("\n").map(function (line, index) {
+    var parts = line.split("|");
+    return { index: index, system: parts[0], name: parts[1], points: Number(parts[2]) };
+  });
+
+  var dailyEl = document.getElementById("daily-input");
+  var historyEl = document.getElementById("history-input");
+  var pointsEl = document.getElementById("points");
+  var pointsMetaEl = document.getElementById("meta");
+  var pointsBox = document.getElementById("points-box");
+  var searchEl = document.getElementById("search");
+  var sortEl = document.getElementById("sort");
+  var affordableEl = document.getElementById("affordable");
+  var systemsEl = document.getElementById("systems");
+  var listEl = document.getElementById("item-list");
+  var listMetaEl = document.getElementById("list-meta");
+  var pickedEl = document.getElementById("picked");
+  var usedEl = document.getElementById("used");
+  var leftEl = document.getElementById("left");
+  var countEl = document.getElementById("picked-count");
+  var barEl = document.getElementById("bar-fill");
+
+  var selected = new Set();
+  var activeSystem = "全部";
+
+  var DAILY_TIERS = [
+    [1000, 0.5], [2000, 1], [5000, 1.5], [7000, 2], [10000, 2.5],
+    [20000, 3], [30000, 3.5], [40000, 4], [50000, 4.5]
+  ];
+  var HISTORY_TIERS = [
+    [2000, 0.4], [5000, 0.8], [10000, 1.2], [15000, 1.6], [20000, 2],
+    [30000, 2.4], [50000, 2.8], [70000, 3.2], [100000, 3.6]
+  ];
+  var BONUS_TIERS = [
+    [1000, 200], [2000, 300], [3000, 400], [5000, 900], [10000, 2500],
+    [20000, 6000], [30000, 8000], [50000, 20000]
+  ];
+
+  // 消除浮点运算尾数（如 3729.6000000000004 → 3729.6），保留真实小数位，不做四舍五入
+  function exact(n) { return Number(n.toFixed(10)); }
+  function group(n) { return String(exact(n)); }
+  function rateText(n) { return (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, ""); }
+
+  function amount(el) {
+    var n = Number(el.value);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+  function tierRate(value, tiers) {
+    var rate = 0;
+    for (var i = 0; i < tiers.length; i++) {
+      if (value >= tiers[i][0]) rate = tiers[i][1]; else break;
+    }
+    return rate;
+  }
+  function bonusTotal(value) {
+    var sum = 0, count = 0;
+    for (var i = 0; i < BONUS_TIERS.length; i++) {
+      if (value < BONUS_TIERS[i][0]) break;
+      sum += BONUS_TIERS[i][1];
+      count++;
+    }
+    return { value: sum, count: count };
+  }
+  function calc() {
+    var daily = amount(dailyEl);
+    var history = amount(historyEl);
+    var dailyRate = tierRate(daily, DAILY_TIERS);
+    var historyRate = tierRate(history, HISTORY_TIERS);
+    var bonus = bonusTotal(daily);
+    var rate = 4 + dailyRate + historyRate;
+    return {
+      daily: daily,
+      history: history,
+      totalRecharge: daily + history,
+      dailyRate: dailyRate,
+      historyRate: historyRate,
+      bonus: bonus.value,
+      bonusCount: bonus.count,
+      rate: rate,
+      points: (daily >= 500 ? exact(daily * rate) : 0) + bonus.value
+    };
+  }
+  function budget() { return calc().points; }
+  function used() {
+    var sum = 0;
+    selected.forEach(function (i) { sum += items[i].points; });
+    return sum;
+  }
+
+  var systems = [];
+  items.forEach(function (it) { if (systems.indexOf(it.system) < 0) systems.push(it.system); });
+  ["全部"].concat(systems).forEach(function (name) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chip" + (name === "全部" ? " active" : "");
+    btn.textContent = name;
+    btn.addEventListener("click", function () {
+      activeSystem = name;
+      systemsEl.querySelectorAll(".chip").forEach(function (c) { c.classList.toggle("active", c === btn); });
+      renderList();
+    });
+    systemsEl.appendChild(btn);
+  });
+
+  function visibleItems() {
+    var q = searchEl.value.trim().toLowerCase();
+    var remain = budget() - used();
+    var list = items.filter(function (it) {
+      if (activeSystem !== "全部" && it.system !== activeSystem) return false;
+      if (q && it.name.toLowerCase().indexOf(q) < 0 && it.system.toLowerCase().indexOf(q) < 0) return false;
+      if (affordableEl.checked && it.points > remain) return false;
+      return true;
+    });
+    var sort = sortEl.value;
+    if (sort === "asc") list.sort(function (a, b) { return a.points - b.points || a.index - b.index; });
+    if (sort === "desc") list.sort(function (a, b) { return b.points - a.points || a.index - b.index; });
+    if (sort === "name") list.sort(function (a, b) { return a.name.localeCompare(b.name, "zh-CN"); });
+    return list;
+  }
+
+  function renderList() {
+    var list = visibleItems();
+    var B = budget();
+    var remain = B - used();
+    var affordableCount = items.filter(function (it) { return it.points <= remain; }).length;
+    listMetaEl.textContent = "显示 " + list.length + " / " + items.length + " 项 · 当前积分可兑 " + affordableCount + " 项";
+
+    if (!list.length) {
+      listEl.innerHTML = '<div class="empty">没有匹配的道具，换个关键词或系统看看</div>';
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    list.forEach(function (it) {
+      var row = document.createElement("div");
+      var isSelected = selected.has(it.index);
+      var locked = it.points > remain && !isSelected;
+      row.className = "item" + (isSelected ? " selected" : "") + (locked ? " locked" : "");
+      row.setAttribute("role", "button");
+      row.setAttribute("tabindex", "0");
+      row.setAttribute("aria-label", it.system + " " + it.name + " " + it.points + " 积分");
+
+      var sys = document.createElement("span");
+      sys.className = "sys-tag";
+      sys.textContent = it.system;
+      sys.title = it.system;
+
+      var name = document.createElement("span");
+      name.className = "item-name";
+      name.textContent = it.name;
+      name.title = it.name;
+
+      var pts = document.createElement("span");
+      pts.className = "item-points";
+      pts.textContent = group(it.points);
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "pick";
+      btn.textContent = isSelected ? "已选" : (locked ? "不足" : "选择");
+      if (locked) btn.disabled = true;
+
+      function toggle() {
+        if (selected.has(it.index)) selected.delete(it.index);
+        else {
+          if (it.points > remain) return;
+          selected.add(it.index);
+        }
+        renderAll();
+      }
+      btn.addEventListener("click", function (e) { e.stopPropagation(); toggle(); });
+      row.addEventListener("click", toggle);
+      row.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+      });
+
+      row.appendChild(sys); row.appendChild(name); row.appendChild(pts); row.appendChild(btn);
+      frag.appendChild(row);
+    });
+    listEl.replaceChildren(frag);
+  }
+
+  function renderBasket() {
+    var B = budget();
+    var total = used();
+    var left = B - total;
+    usedEl.textContent = group(total);
+    leftEl.textContent = group(left);
+    usedEl.classList.toggle("over", left < 0);
+    leftEl.classList.toggle("over", left < 0);
+    countEl.textContent = selected.size + " 件";
+    barEl.style.width = (B > 0 ? Math.min(100, Math.max(0, total / B * 100)) : 0) + "%";
+    barEl.classList.toggle("over", left < 0);
+
+    if (!selected.size) {
+      pickedEl.innerHTML = '<div class="picked-empty">还没有选道具</div>';
+      return;
+    }
+    var frag = document.createDocumentFragment();
+    Array.from(selected).forEach(function (i) {
+      var it = items[i];
+      var row = document.createElement("div");
+      row.className = "picked-item";
+      var name = document.createElement("span");
+      name.className = "picked-name";
+      name.textContent = it.name;
+      name.title = it.system + " · " + it.name;
+      var pts = document.createElement("span");
+      pts.className = "picked-points";
+      pts.textContent = group(it.points);
+      var rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "remove";
+      rm.textContent = "×";
+      rm.title = "移除";
+      rm.addEventListener("click", function () { selected.delete(i); renderAll(); });
+      row.appendChild(name); row.appendChild(pts); row.appendChild(rm);
+      frag.appendChild(row);
+    });
+    pickedEl.replaceChildren(frag);
+  }
+
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+  }
+
+  function renderAll() {
+    var c = calc();
+    pointsEl.textContent = group(c.points);
+    pointsMetaEl.textContent = "总倍率 " + rateText(c.rate) + " = 4 + " + rateText(c.dailyRate) + " + " + rateText(c.historyRate) + " · 赠送 +" + group(c.bonus);
+    pointsBox.title = "基础 4 + 单日 " + rateText(c.dailyRate) + " + 累计 " + rateText(c.historyRate) + "；单日达标赠送 +" + group(c.bonus) + " 分（" + c.bonusCount + " 档叠加）";
+    renderList();
+    renderBasket();
+  }
+
+  function onRechargeChange() {
+    if (selected.size && used() > budget()) {
+      selected.clear();
+      toast("积分不足，清单已清空");
+    }
+    renderAll();
+  }
+  dailyEl.addEventListener("input", onRechargeChange);
+  historyEl.addEventListener("input", onRechargeChange);
+  searchEl.addEventListener("input", renderList);
+  sortEl.addEventListener("change", renderList);
+  affordableEl.addEventListener("change", renderList);
+
+  document.getElementById("clear").addEventListener("click", function () {
+    selected.clear();
+    renderAll();
+  });
+
+  function fallbackCopy(text, message) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    toast(ok ? message : "复制失败，请手动选择文本");
+  }
+  function copyText(text, message) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast(message); }, function () { fallbackCopy(text, message); });
+    } else {
+      fallbackCopy(text, message);
+    }
+  }
+
+  var copyBtn = document.getElementById("copy");
+  var copyMenu = document.getElementById("copy-menu");
+  function closeCopyMenu() {
+    copyMenu.hidden = true;
+    copyBtn.setAttribute("aria-expanded", "false");
+  }
+  copyBtn.addEventListener("click", function (e) {
+    e.stopPropagation();
+    copyMenu.hidden = !copyMenu.hidden;
+    copyBtn.setAttribute("aria-expanded", copyMenu.hidden ? "false" : "true");
+  });
+  document.addEventListener("click", function (e) {
+    if (!copyMenu.hidden && !copyMenu.contains(e.target) && e.target !== copyBtn) closeCopyMenu();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeCopyMenu();
+  });
+
+  copyMenu.querySelectorAll("button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      closeCopyMenu();
+      if (!selected.size) { toast("请先选择道具"); return; }
+      if (used() > budget()) { toast("当前积分不足，请调整清单"); return; }
+      var picked = items.filter(function (it) { return selected.has(it.index); });
+      var text, message;
+      if (btn.dataset.mode === "points") {
+        var c = calc();
+        var lines = ["单日充值：" + group(c.daily) + "｜总充值：" + group(c.totalRecharge) + "｜倍率：" + rateText(c.rate) + "｜积分：" + group(c.points)];
+        picked.forEach(function (it, n) {
+          lines.push((n + 1) + ". " + it.name + " · " + group(it.points) + " 分");
+        });
+        lines.push("合计 " + group(used()) + " 分，剩余 " + group(budget() - used()) + " 分");
+        text = lines.join("\n");
+        message = "带积分清单已复制";
+      } else {
+        text = picked.map(function (it) { return "· " + it.system + "：" + it.name; }).join("\n");
+        message = "道具列表已复制";
+      }
+      copyText(text, message);
+    });
+  });
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
