@@ -265,6 +265,14 @@ iframe[hidden] { display: none; }
   const COLORS = ["#10b981", "#f5b50a", "#6366f1", "#f43f5e", "#64748b", "#a855f7", "#0ea5e9"];
   const DEFAULT_COLLAPSED = { "逍遥蜀山": true, "伏魔诀": true, "上古情歌": true };
 
+  const ACK_KEY = "gamehub-seen-version";
+  let hubVersion = "";
+  try { hubVersion = localStorage.getItem(ACK_KEY) || ""; } catch (e) {}
+  function buildFrameUrl(url) {
+    const sep = url.includes("?") ? "&" : "?";
+    return url + sep + "hub_v=" + encodeURIComponent(hubVersion);
+  }
+
   const nav = document.getElementById("nav");
   const frame = document.getElementById("frame");
   const buttons = [];
@@ -311,7 +319,7 @@ iframe[hidden] { display: none; }
     buttons.forEach(function (button) {
       button.classList.toggle("on", button.dataset.key === key);
     });
-    frame.src = group[1][ii][1];
+    frame.src = buildFrameUrl(group[1][ii][1]);
     frame.hidden = false;
     if (location.hash.slice(1) !== key) location.hash = key;
   }
@@ -355,13 +363,13 @@ iframe[hidden] { display: none; }
   });
 
   const VERSION_URL = "https://liangtz0518.github.io/gamehub/GameHub/version.json";
-  const ACK_KEY = "gamehub-seen-version";
   const updateModal = document.getElementById("updateModal");
   fetch(VERSION_URL + "?t=" + Date.now(), { cache: "no-store" })
     .then(function (resp) { return resp.ok ? resp.json() : null; })
     .then(function (data) {
       const version = String((data && data.version) || "");
       if (!version) return;
+      hubVersion = version;
       let seen = "";
       try { seen = localStorage.getItem(ACK_KEY) || ""; } catch (e) {}
       if (seen === version) return;
