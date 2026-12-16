@@ -96,6 +96,7 @@
           { id: "ops-shushan", name: "蜀山跨服", url: "https://liangtz0518.github.io/gamehub/GameHub/ylurl/hf.html", description: "蜀山跨服" },
           { id: "ops-dadao", name: "大道跨服", url: "https://liangtz0518.github.io/gamehub/GameHub/ylurl/hf-ddzf.html", description: "大道跨服" },
           { id: "ops-chat", name: "聊天速查", url: "https://liangtz0518.github.io/gamehub/GameHub/ylurl/GSLT.html", description: "聊天速查" },
+          { id: "ops-flbzip", name: "返利表压缩", url: "https://liangtz0518.github.io/gamehub/GameHub/ylurl/flbzip.html", description: "返利表压缩" },
         ],
       },
     ],
@@ -134,6 +135,7 @@
     "ops-shushan":  '<path d="m3 19 6-11 4 7 3-5 5 9z"/>',
     "ops-dadao":    '<path d="M14 4 5 13l-1 6 6-1 9-9M13 5l6 6"/>',
     "ops-chat":     '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>',
+    "ops-flbzip":   '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 3v5M15 3v5M4 11h16M8 15h8M8 18h5"/>',
   };
   const svg = (shape) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shape}</svg>`;
   const featureIcon = (m, f) => svg(FEATURE_ICONS[f] || LINK_ICON);
