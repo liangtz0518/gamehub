@@ -79,6 +79,7 @@
           { id: "gs-training", name: "GS部门培训教程", url: "https://www.kdocs.cn/l/cvX5dg1QecZ1", description: "GS 部门培训教程" },
           { id: "xyss-guide", name: "逍遥蜀山攻略", url: "https://www.kdocs.cn/l/cuSD0UKMPjph?from=docs&startTime=1782893050692&createDirect=true&newFile=true", description: "逍遥蜀山攻略" },
           { id: "gs-plan", name: "GS方案参考", url: "https://www.kdocs.cn/l/cm5oqo4BX4cv", description: "GS 方案参考" },
+          { id: "gs-daily", name: "GS日报", url: "https://liangtz0518.github.io/gamehub/GameHub/ylurl/GSRB.html", description: "GS 工作日报生成工具" },
         ],
       },
       {
@@ -128,6 +129,7 @@
     "gs-training":  '<path d="M3 7 12 3l9 4-9 4z"/><path d="M7 9.5V14c0 1.7 2.2 3 5 3s5-1.3 5-3V9.5"/>',
     "xyss-guide":   '<circle cx="12" cy="12" r="9"/><path d="m15 9-2 4-4 2 2-4z"/>',
     "gs-plan":      '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.5.4.8 1 .8 1.6h5.4c0-.6.3-1.2.8-1.6A6 6 0 0 0 12 3z"/>',
+    "gs-daily":     '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/>',
     "vip-plan":     '<path d="m12 3 2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/><path d="m18.5 16 .7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/>',
     "vip-code":     '<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M12 8v12M3 13h18"/><path d="M12 8c-3 0-4-1-4-2.5S10 3 12 5c2-2 4-1 4 .5S15 8 12 8z"/>',
     "vip-transfer": '<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
