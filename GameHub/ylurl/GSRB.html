@@ -235,6 +235,9 @@
     padding: 9px 12px; color: #1c1c1c;
   }
   .list button:hover { border-color: #999; background: #fff; }
+  .confirm-dialog { width: 320px; }
+  .confirm-msg { font-size: 13px; color: #444; line-height: 1.6; margin: -4px 0 18px; }
+  .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
   @media (max-width: 640px) {
     main { padding: 24px 12px 48px; }
@@ -294,6 +297,17 @@
   </div>
 </div>
 
+<div class="mask" id="confirmMask" hidden>
+  <div class="dialog confirm-dialog" role="dialog" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle">数据可能未更新</h2>
+    <p class="confirm-msg">数据可能未更新，是否复制？</p>
+    <div class="confirm-actions">
+      <button id="confirmCancelBtn" class="btn ghost" type="button">取消</button>
+      <button id="confirmOkBtn" class="btn" type="button">确认复制</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -315,6 +329,19 @@
   var dataTable = $('dataTable');
   var mask = $('mask');
   var ownerList = $('ownerList');
+  var confirmMask = $('confirmMask');
+  var confirmOkBtn = $('confirmOkBtn');
+  var confirmCancelBtn = $('confirmCancelBtn');
+
+  // 允许显示的使用人名单：增减人员直接修改这个数组即可（顺序即弹窗顺序）
+  var OWNER_WHITELIST = [
+    '艾爽', '陈汝澄', '赵学文', '张靖', '李泳洪',
+    '汪龙清', '张严博', '彭小豪', '邹耀文', '郑宇辉', '何文熙'
+  ];
+
+  var SESSION_KEY = '__gsDailySession_v1';
+  var parentHost = null;
+  try { parentHost = window.parent && window.parent !== window ? window.parent : null; } catch (e) { parentHost = null; }
 
   var OWNER_KEY = 'gs_report_owner_v4';
   var ROW_CACHE_KEY = 'gs_row_cache_v4';
@@ -519,35 +546,57 @@
     return {};
   }
 
-  function saveRowFields(owner, game, server, gs, row, fields) {
+  // 每日字段以持久化在缓存里的「昨日基准 pending」判定：
+  // 当天内无论中途改成什么，只要当前值回到基准值就恢复标红并还原日期
+  function saveRowFields(owner, game, server, gs, row) {
     var key = makeKey(owner, game, server, gs);
-    if (!key) return {};
+    if (!key) return;
     var cache = readRowCache();
     var oldKey = row._key || '';
     var entry = cache[key] || (oldKey && oldKey !== key ? cache[oldKey] : null) || {};
     var today = todayKey();
-    var updated = {};
-    fields.forEach(function (f) {
-      if (MEM_FIELDS.indexOf(f) < 0) return;
+    var pending = entry.pending || (entry.pending = {});
+
+    var playerVal = String(row.player || '').trim();
+    if (playerVal) entry.player = playerVal;
+    else delete entry.player;
+
+    DAILY_FIELDS.forEach(function (f) {
+      var p = pending[f];
       var val = String(row[f] || '').trim();
-      if (val) {
-        if (DAILY_FIELDS.indexOf(f) >= 0 && entry[f] !== val) {
+      if (!p) {
+        if (val) {
+          entry[f] = val;
           entry.dates = entry.dates || {};
           entry.dates[f] = today;
-          updated[f] = true;
+        } else {
+          delete entry[f];
+          if (entry.dates) delete entry.dates[f];
         }
-        entry[f] = val;
+        if (row._stale) delete row._stale[f];
+        if (row._staleBase) delete row._staleBase[f];
+        return;
+      }
+      if (!val) return; // 输入清空过程中保留基准与缓存，不解除标红
+      if (val === p.value) {
+        entry[f] = p.value;
+        entry.dates = entry.dates || {};
+        entry.dates[f] = p.date;
+        if (row._stale) row._stale[f] = true;
+        if (row._staleBase) row._staleBase[f] = p.value;
       } else {
-        delete entry[f];
-        if (entry.dates) delete entry.dates[f];
-        updated[f] = true;
+        entry[f] = val;
+        entry.dates = entry.dates || {};
+        entry.dates[f] = today;
+        if (row._stale) delete row._stale[f];
+        if (row._staleBase) delete row._staleBase[f];
       }
     });
+
     cache[key] = entry;
     if (oldKey && oldKey !== key) delete cache[oldKey];
     row._key = key;
     writeRowCache(cache);
-    return updated;
   }
 
   function cleanCacheByRows(owner, rows) {
@@ -643,16 +692,17 @@
 
   /* ---------- 撤销与恢复 ---------- */
 
+  function cloneMap(obj) {
+    var s = {};
+    if (obj) Object.keys(obj).forEach(function (f) { s[f] = obj[f]; });
+    return s;
+  }
+
   function cloneRow(row) {
     var out = {};
     Object.keys(row).forEach(function (k) {
-      if (k === '_stale' && row[k]) {
-        var s = {};
-        Object.keys(row[k]).forEach(function (f) { s[f] = row[k][f]; });
-        out[k] = s;
-      } else {
-        out[k] = row[k];
-      }
+      if (k === '_stale' || k === '_staleBase') out[k] = cloneMap(row[k]);
+      else out[k] = row[k];
     });
     return out;
   }
@@ -676,6 +726,7 @@
     state.lastEdit = null;
     renderReport();
     updateHistoryButtons();
+    saveSession();
   }
 
   function pushHistory() {
@@ -683,6 +734,7 @@
     if (s) state.history.push(s);
     state.lastEdit = null;
     updateHistoryButtons();
+    saveSession();
   }
 
   function updateHistoryButtons() {
@@ -696,7 +748,7 @@
     return {
       game: '', server: '', player: '', pay: '', power: '',
       gs: '', gsPower: '', accountType: '', summary: '',
-      _stale: {}, _key: ''
+      _stale: {}, _staleBase: {}, _key: ''
     };
   }
 
@@ -727,12 +779,21 @@
         accountType: r.accountType,
         summary: entry.summary || '',
         _stale: {},
+        _staleBase: {},
         _key: key
       };
 
+      var pending = entry.pending || (entry.pending = {});
       DAILY_FIELDS.forEach(function (f) {
         var d = entry.dates && entry.dates[f];
-        if (row[f] && d && d < today) row._stale[f] = true;
+        if (row[f] && d && d < today) {
+          pending[f] = { value: row[f], date: d };
+          row._stale[f] = true;
+          row._staleBase[f] = row[f];
+          cacheDirty = true;
+        } else {
+          delete pending[f];
+        }
       });
 
       if (isHist && key) {
@@ -770,6 +831,7 @@
     state.lastEdit = null;
     state.initialSnapshot = snapshotReport();
     updateHistoryButtons();
+    saveSession();
   }
 
   /* ---------- 渲染页面表格 ---------- */
@@ -860,14 +922,47 @@
 
     row[field] = inner.textContent;
 
-    var saveFields = MEM_FIELDS.indexOf(field) >= 0 ? [field]
-      : (field === 'game' || field === 'server' || field === 'gs' ? MEM_FIELDS : []);
-    var updated = saveFields.length
-      ? saveRowFields(state.owner, row.game, row.server, row.gs, row, saveFields) : {};
-    if (updated[field] && DAILY_FIELDS.indexOf(field) >= 0) {
-      row._stale = row._stale || {};
-      delete row._stale[field];
-      inner.classList.remove('stale');
+    if (MEM_FIELDS.indexOf(field) >= 0 || field === 'game' || field === 'server' || field === 'gs') {
+      saveRowFields(state.owner, row.game, row.server, row.gs, row);
+      syncRowStaleClass(group, idx, row);
+    }
+    saveSession();
+  });
+
+  function syncRowStaleClass(group, idx, row) {
+    DAILY_FIELDS.forEach(function (f) {
+      var el = dataTable.querySelector(
+        'tr[data-group="' + group + '"][data-index="' + idx + '"] [data-field="' + f + '"]'
+      );
+      if (!el) return;
+      if (row._stale && row._stale[f]) el.classList.add('stale');
+      else el.classList.remove('stale');
+    });
+  }
+
+  function settleAllStale() {
+    if (!state.report) return;
+    ['today', 'hist'].forEach(function (g) {
+      state.report[g].forEach(function (row, idx) {
+        saveRowFields(state.owner, row.game, row.server, row.gs, row);
+        syncRowStaleClass(g, idx, row);
+      });
+    });
+    saveSession();
+  }
+
+  dataTable.addEventListener('focusout', function (e) {
+    var inner = e.target.closest('[contenteditable]');
+    if (!inner) return;
+    var tr = inner.closest('tr[data-group]');
+    if (!tr) return;
+    var g = tr.getAttribute('data-group');
+    var idx = parseInt(tr.getAttribute('data-index'), 10);
+    var row = state.report && state.report[g] && state.report[g][idx];
+    if (row) {
+      saveRowFields(state.owner, row.game, row.server, row.gs, row);
+      syncRowStaleClass(g, idx, row);
+      saveSession();
     }
   });
 
@@ -879,6 +974,7 @@
       state.report[group].push(emptyRow());
       state.focusTarget = { group: group, index: state.report[group].length - 1 };
       renderReport();
+      saveSession();
       return;
     }
 
@@ -889,6 +985,7 @@
       pushHistory();
       state.report[g].splice(idx, 1);
       renderReport();
+      saveSession();
     }
   });
 
@@ -1169,7 +1266,7 @@
   function closeModal() { mask.hidden = true; }
 
   function chooseOwner(name) {
-    if (!name) return;
+    if (!name || OWNER_WHITELIST.indexOf(name) < 0) return;
     state.owner = name;
     writeOwnerCache(name);
     cleanCacheByRows(name, state.parsedRows);
@@ -1182,6 +1279,7 @@
   function setStatus(text, isError) {
     statusEl.textContent = text || '';
     statusEl.className = 'status' + (isError ? ' err' : '');
+    saveSession();
   }
 
   parseBtn.addEventListener('click', function () {
@@ -1199,7 +1297,16 @@
     }
 
     state.parsedRows = res.rows;
-    state.owners = res.owners;
+    state.owners = OWNER_WHITELIST.filter(function (o) {
+      return res.owners.indexOf(o) >= 0;
+    });
+    if (!state.owners.length) {
+      state.owner = null;
+      state.report = null;
+      resultBlock.hidden = true;
+      setStatus('登记表中没有名单内的使用人', true);
+      return;
+    }
 
     var cached = readOwnerCache();
     if (cached && state.owners.indexOf(cached) >= 0) {
@@ -1236,22 +1343,34 @@
     if (e.target === mask) closeModal();
   });
 
+  var confirmCallback = null;
+
+  function openConfirm(cb) {
+    confirmCallback = cb;
+    confirmMask.hidden = false;
+  }
+
+  function closeConfirm(ok) {
+    var cb = confirmCallback;
+    confirmCallback = null;
+    confirmMask.hidden = true;
+    if (ok && cb) cb();
+  }
+
+  confirmOkBtn.addEventListener('click', function () { closeConfirm(true); });
+  confirmCancelBtn.addEventListener('click', function () { closeConfirm(false); });
+  confirmMask.addEventListener('click', function (e) {
+    if (e.target === confirmMask) closeConfirm(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (!confirmMask.hidden) closeConfirm(false);
+    else if (!mask.hidden) closeModal();
+  });
+
   /* ---------- 复制图片 ---------- */
 
-  copyBtn.addEventListener('click', function () {
-    if (!state.report) return;
-
-    var hasStale = false;
-    ['today', 'hist'].forEach(function (g) {
-      state.report[g].forEach(function (row) {
-        if (!row._stale) return;
-        DAILY_FIELDS.forEach(function (f) {
-          if (row._stale[f]) hasStale = true;
-        });
-      });
-    });
-    if (hasStale && !window.confirm('数据可能未更新，是否复制？')) return;
-
+  function doCopy() {
     var canvas = drawCanvas();
     if (!canvas) {
       setStatus('没有可复制的数据', true);
@@ -1298,8 +1417,82 @@
         download();
       });
     }, 'image/png');
+  }
+
+  copyBtn.addEventListener('click', function () {
+    if (!state.report) return;
+    settleAllStale();
+
+    var hasStale = false;
+    ['today', 'hist'].forEach(function (g) {
+      state.report[g].forEach(function (row) {
+        if (!row._stale) return;
+        DAILY_FIELDS.forEach(function (f) {
+          if (row._stale[f]) hasStale = true;
+        });
+      });
+    });
+    if (hasStale) openConfirm(doCopy);
+    else doCopy();
   });
 
+  /* ---------- iframe 切换暂存（存在同源父窗口，父页刷新/重进 GameHub 即清空） ---------- */
+
+  function readSession() {
+    if (!parentHost) return null;
+    try { return parentHost[SESSION_KEY] || null; } catch (e) { return null; }
+  }
+
+  function writeSession(data) {
+    if (!parentHost) return;
+    try { parentHost[SESSION_KEY] = data; } catch (e) {}
+  }
+
+  function captureSession() {
+    return {
+      raw: rawEl.value,
+      parsedRows: state.parsedRows,
+      owners: state.owners,
+      owner: state.owner,
+      report: state.report,
+      history: state.history,
+      initialSnapshot: state.initialSnapshot,
+      lastEdit: state.lastEdit,
+      status: statusEl.textContent,
+      statusErr: String(statusEl.className || '').indexOf(' err') >= 0,
+      resultHidden: resultBlock.hidden
+    };
+  }
+
+  function saveSession() { writeSession(captureSession()); }
+
+  function restoreSession(data) {
+    if (!data) return;
+    rawEl.value = data.raw || '';
+    state.parsedRows = data.parsedRows || [];
+    state.owners = data.owners || [];
+    state.owner = data.owner || null;
+    state.report = data.report || null;
+    state.history = data.history || [];
+    state.initialSnapshot = data.initialSnapshot || null;
+    state.lastEdit = data.lastEdit || null;
+    setStatus(data.status || '', data.statusErr);
+    resultBlock.hidden = data.resultHidden !== false;
+    if (state.report) renderReport();
+    updateHistoryButtons();
+  }
+
+  var isReload = false;
+  try {
+    var nav = performance.getEntriesByType('navigation')[0];
+    isReload = nav ? nav.type === 'reload'
+      : (performance.navigation && performance.navigation.type === 1);
+  } catch (e) {}
+  if (isReload) writeSession(null);
+  else restoreSession(readSession());
+
+  window.addEventListener('pagehide', saveSession);
+  window.addEventListener('beforeunload', saveSession);
   updateHistoryButtons();
 })();
 </script>
