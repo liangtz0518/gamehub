@@ -135,6 +135,7 @@
     background: #fafafa;
     box-shadow: inset 0 0 0 1px #b3b3b3;
   }
+  .cell-inner.stale { color: #b3261e; }
 
   .data-table tr.group-row td {
     padding: 0;
@@ -316,7 +317,12 @@
   var ownerList = $('ownerList');
 
   var OWNER_KEY = 'gs_report_owner_v4';
-  var PLAYER_CACHE_KEY = 'gs_player_cache_v2';
+  var ROW_CACHE_KEY = 'gs_row_cache_v4';
+  var OLD_ROW_CACHE_KEY = 'gs_row_cache_v3';
+  var OLD_PLAYER_CACHE_KEY = 'gs_player_cache_v2';
+  var MEM_FIELDS = ['player', 'pay', 'power', 'gsPower', 'summary'];
+  var DAILY_FIELDS = ['pay', 'power', 'gsPower', 'summary'];
+  var STALE_COLOR = '#b3261e';
   var FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif';
 
   var HEAD = ['游戏', '区服', '玩家', '玩家付费', '玩家战力', 'GS', 'GS战力', '账号类型', '进驻小结'];
@@ -403,12 +409,13 @@
     return [r.gsName, r.gsId].filter(Boolean).join('-');
   }
 
-  function makeKey(owner, game, server) {
+  function makeKey(owner, game, server, gs) {
     var o = String(owner || '').trim();
     var g = String(game || '').trim();
     var s = String(server || '').trim();
+    var a = String(gs || '').trim();
     if (!o || !g || !s) return '';
-    return o + '|' + g + '|' + s;
+    return o + '|' + g + '|' + s + '|' + a;
   }
 
   function byServer(a, b) {
@@ -449,35 +456,106 @@
     try { localStorage.setItem(OWNER_KEY, name); } catch (e) {}
   }
 
-  function readPlayerCache() {
+  function writeRowCache(cache) {
+    try { localStorage.setItem(ROW_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
+  }
+
+  // 旧缓存以「进驻人|游戏|区服」为锚点；只有当前登记表里该区服仅对应唯一 GS 时才安全迁移
+  function migrateLegacyCache(cache) {
+    var legacy = {};
+    Object.keys(cache).forEach(function (k) {
+      if (k.split('|').length === 3) legacy[k] = cache[k];
+    });
+    if (!Object.keys(legacy).length) return cache;
+
+    var next = {};
+    Object.keys(cache).forEach(function (k) {
+      if (!legacy[k]) next[k] = cache[k];
+    });
+
+    var parsed = (state.parsedRows || []).slice();
+    Object.keys(legacy).forEach(function (k) {
+      var p = k.split('|');
+      var gsSet = {};
+      parsed.forEach(function (r) {
+        if (String(r.owner || '').trim() === p[0] &&
+            String(r.game || '').trim() === p[1] &&
+            String(r.server || '').trim() === p[2]) {
+          gsSet[String(gsText(r) || '').trim()] = true;
+        }
+      });
+      var gsList = Object.keys(gsSet);
+      if (gsList.length === 1) next[k + '|' + gsList[0]] = legacy[k];
+    });
+    writeRowCache(next);
+    return next;
+  }
+
+  function readRowCache() {
     try {
-      var raw = localStorage.getItem(PLAYER_CACHE_KEY);
-      if (!raw) return {};
-      var obj = JSON.parse(raw);
-      return obj && typeof obj === 'object' ? obj : {};
-    } catch (e) { return {}; }
+      var raw = localStorage.getItem(ROW_CACHE_KEY);
+      var obj = null;
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) obj = parsed;
+      }
+      if (!obj) {
+        var old = localStorage.getItem(OLD_ROW_CACHE_KEY) || localStorage.getItem(OLD_PLAYER_CACHE_KEY);
+        if (old) {
+          var oldObj = JSON.parse(old);
+          var migrated = {};
+          if (oldObj && typeof oldObj === 'object') {
+            Object.keys(oldObj).forEach(function (k) {
+              var v = oldObj[k];
+              migrated[k] = typeof v === 'string' ? { player: v }
+                : (v && typeof v === 'object' ? v : {});
+            });
+          }
+          obj = migrated;
+        }
+      }
+      if (obj) return migrateLegacyCache(obj);
+    } catch (e) {}
+    return {};
   }
 
-  function writePlayerCache(cache) {
-    try { localStorage.setItem(PLAYER_CACHE_KEY, JSON.stringify(cache)); } catch (e) {}
-  }
-
-  function savePlayerCache(owner, game, server, player) {
-    var key = makeKey(owner, game, server);
-    if (!key) return;
-    var cache = readPlayerCache();
-    var val = String(player || '').trim();
-    if (val) cache[key] = val;
-    else delete cache[key];
-    writePlayerCache(cache);
+  function saveRowFields(owner, game, server, gs, row, fields) {
+    var key = makeKey(owner, game, server, gs);
+    if (!key) return {};
+    var cache = readRowCache();
+    var oldKey = row._key || '';
+    var entry = cache[key] || (oldKey && oldKey !== key ? cache[oldKey] : null) || {};
+    var today = todayKey();
+    var updated = {};
+    fields.forEach(function (f) {
+      if (MEM_FIELDS.indexOf(f) < 0) return;
+      var val = String(row[f] || '').trim();
+      if (val) {
+        if (DAILY_FIELDS.indexOf(f) >= 0 && entry[f] !== val) {
+          entry.dates = entry.dates || {};
+          entry.dates[f] = today;
+          updated[f] = true;
+        }
+        entry[f] = val;
+      } else {
+        delete entry[f];
+        if (entry.dates) delete entry.dates[f];
+        updated[f] = true;
+      }
+    });
+    cache[key] = entry;
+    if (oldKey && oldKey !== key) delete cache[oldKey];
+    row._key = key;
+    writeRowCache(cache);
+    return updated;
   }
 
   function cleanCacheByRows(owner, rows) {
-    var cache = readPlayerCache();
+    var cache = readRowCache();
     var map = {};
     rows.forEach(function (r) {
       if (String(r.owner || '').trim() !== owner) return;
-      var key = makeKey(owner, r.game, r.server);
+      var key = makeKey(owner, r.game, r.server, gsText(r));
       if (!key) return;
       if (!map[key]) map[key] = { active: false, dropped: false };
       var st = String(r.status || '');
@@ -492,7 +570,7 @@
         changed = true;
       }
     });
-    if (changed) writePlayerCache(cache);
+    if (changed) writeRowCache(cache);
   }
 
   /* ---------- 解析登记表 ---------- */
@@ -567,7 +645,15 @@
 
   function cloneRow(row) {
     var out = {};
-    Object.keys(row).forEach(function (k) { out[k] = row[k]; });
+    Object.keys(row).forEach(function (k) {
+      if (k === '_stale' && row[k]) {
+        var s = {};
+        Object.keys(row[k]).forEach(function (f) { s[f] = row[k][f]; });
+        out[k] = s;
+      } else {
+        out[k] = row[k];
+      }
+    });
     return out;
   }
 
@@ -576,7 +662,7 @@
     return {
       today: state.report.today.map(cloneRow),
       hist: state.report.hist.map(cloneRow),
-      cache: readPlayerCache()
+      cache: readRowCache()
     };
   }
 
@@ -586,7 +672,7 @@
       today: s.today.map(cloneRow),
       hist: s.hist.map(cloneRow)
     };
-    writePlayerCache(s.cache);
+    writeRowCache(s.cache);
     state.lastEdit = null;
     renderReport();
     updateHistoryButtons();
@@ -609,7 +695,8 @@
   function emptyRow() {
     return {
       game: '', server: '', player: '', pay: '', power: '',
-      gs: '', gsPower: '', accountType: '', summary: ''
+      gs: '', gsPower: '', accountType: '', summary: '',
+      _stale: {}, _key: ''
     };
   }
 
@@ -617,7 +704,7 @@
     if (!owner) return;
 
     var today = todayKey();
-    var cache = readPlayerCache();
+    var cache = readRowCache();
     var cacheDirty = false;
 
     var rows = state.parsedRows.filter(function (r) {
@@ -626,31 +713,44 @@
     });
 
     function toRow(r, isHist) {
-      var player = r.player || '';
-      var key = makeKey(owner, r.game, r.server);
+      var gs = gsText(r);
+      var key = makeKey(owner, r.game, r.server, gs);
+      var entry = key ? (cache[key] || {}) : {};
+      var row = {
+        game: r.game,
+        server: r.server,
+        player: entry.player || r.player || '',
+        pay: entry.pay || '',
+        power: entry.power || '',
+        gs: gs,
+        gsPower: entry.gsPower || '',
+        accountType: r.accountType,
+        summary: entry.summary || '',
+        _stale: {},
+        _key: key
+      };
 
-      if (key && cache[key]) {
-        player = cache[key];
-      }
+      DAILY_FIELDS.forEach(function (f) {
+        var d = entry.dates && entry.dates[f];
+        if (row[f] && d && d < today) row._stale[f] = true;
+      });
 
-      if (isHist && key && !cache[key]) {
-        if (player) {
-          cache[key] = player;
+      if (isHist && key) {
+        var changed = false;
+        MEM_FIELDS.forEach(function (f) {
+          if (row[f] && !entry[f]) { entry[f] = row[f]; changed = true; }
+        });
+        if (changed) {
+          entry.dates = entry.dates || {};
+          DAILY_FIELDS.forEach(function (f) {
+            if (row[f] && !entry.dates[f]) entry.dates[f] = today;
+          });
+          cache[key] = entry;
           cacheDirty = true;
         }
       }
 
-      return {
-        game: r.game,
-        server: r.server,
-        player: player,
-        pay: '',
-        power: '',
-        gs: gsText(r),
-        gsPower: '',
-        accountType: r.accountType,
-        summary: ''
-      };
+      return row;
     }
 
     var todayRows = rows.filter(function (r) { return r.openDate === today; })
@@ -661,7 +761,7 @@
       .sort(byServer)
       .map(function (r) { return toRow(r, true); });
 
-    if (cacheDirty) writePlayerCache(cache);
+    if (cacheDirty) writeRowCache(cache);
 
     state.owner = owner;
     state.report = { today: todayRows, hist: histRows };
@@ -703,7 +803,8 @@
     function dataRow(group, row, idx) {
       var s = '<tr class="data-row" data-group="' + group + '" data-index="' + idx + '">';
       FIELDS.forEach(function (f) {
-        s += '<td><div class="cell-inner" contenteditable="true" data-field="' + f + '">' + esc(row[f] || '') + '</div></td>';
+        var cls = 'cell-inner' + (row._stale && row._stale[f] ? ' stale' : '');
+        s += '<td><div class="' + cls + '" contenteditable="true" data-field="' + f + '">' + esc(row[f] || '') + '</div></td>';
       });
       s += '<td class="op-cell"><div class="cell-inner op-inner"><button class="del-btn" data-group="' + group +
            '" data-index="' + idx + '">删除</button></div></td>';
@@ -759,8 +860,14 @@
 
     row[field] = inner.textContent;
 
-    if (field === 'player' || field === 'game' || field === 'server') {
-      savePlayerCache(state.owner, row.game, row.server, row.player);
+    var saveFields = MEM_FIELDS.indexOf(field) >= 0 ? [field]
+      : (field === 'game' || field === 'server' || field === 'gs' ? MEM_FIELDS : []);
+    var updated = saveFields.length
+      ? saveRowFields(state.owner, row.game, row.server, row.gs, row, saveFields) : {};
+    if (updated[field] && DAILY_FIELDS.indexOf(field) >= 0) {
+      row._stale = row._stale || {};
+      delete row._stale[field];
+      inner.classList.remove('stale');
     }
   });
 
@@ -838,12 +945,12 @@
     drawRows.push({ type: 'group', text: '今日进驻' });
     drawRows.push({ type: 'head' });
     state.report.today.forEach(function (r) {
-      drawRows.push({ type: 'data', cells: rowCells(r) });
+      drawRows.push({ type: 'data', cells: rowCells(r), stale: r._stale || {} });
     });
     drawRows.push({ type: 'group', text: '历史进驻' });
     drawRows.push({ type: 'head' });
     state.report.hist.forEach(function (r) {
-      drawRows.push({ type: 'data', cells: rowCells(r) });
+      drawRows.push({ type: 'data', cells: rowCells(r), stale: r._stale || {} });
     });
 
     var probe = document.createElement('canvas').getContext('2d');
@@ -1022,6 +1129,7 @@
         var dOff = calcBaselineOffset(ctx);
         var dx = 0;
         r.lines.forEach(function (ls, idx) {
+          ctx.fillStyle = (r.stale && r.stale[FIELDS[idx]]) ? STALE_COLOR : '#1c1c1c';
           var blockH = ls.length * LINE_H;
           var startY = y + (h - blockH) / 2;
           ls.forEach(function (line, li) {
@@ -1132,6 +1240,17 @@
 
   copyBtn.addEventListener('click', function () {
     if (!state.report) return;
+
+    var hasStale = false;
+    ['today', 'hist'].forEach(function (g) {
+      state.report[g].forEach(function (row) {
+        if (!row._stale) return;
+        DAILY_FIELDS.forEach(function (f) {
+          if (row._stale[f]) hasStale = true;
+        });
+      });
+    });
+    if (hasStale && !window.confirm('数据可能未更新，是否复制？')) return;
 
     var canvas = drawCanvas();
     if (!canvas) {
