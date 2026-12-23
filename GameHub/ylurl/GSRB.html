@@ -435,24 +435,9 @@
       .replace(/"/g, '&quot;');
   }
 
-  // 战力显示：小于一千万原样显示；达到一千万用「数字+中文」简写（1千万 / 1千2百万 / 1亿）
-  // 只保留到百万位，避免长串数字；完整原值仍保存在数据里，鼠标悬停单元格可查看
-  var POWER_POS_UNITS = ['千', '百', '', ''];
-
-  function cnWanDigits(digits) {
-    var out = '';
-    var pendingZero = false;
-    for (var i = 0; i < digits.length; i++) {
-      var d = parseInt(digits[i], 10);
-      if (d === 0) {
-        if (out) pendingZero = true;
-      } else {
-        if (pendingZero) { out += '零'; pendingZero = false; }
-        out += String(d) + POWER_POS_UNITS[i];
-      }
-    }
-    return out + '万';
-  }
+  // 战力显示：小于一千万原样显示；达到一千万改为「数值 + 中文大单位」，最多两位小数（截断不进位）
+  // 例：1千万 / 1.23千万 / 1亿 / 4.28千亿 / 28.97万亿；完整原值仍保存在数据里，悬停单元格可查看
+  var POWER_UNITS = ['', '万', '亿', '万亿', '亿亿', '万亿亿'];
 
   function formatPower(v) {
     var s = String(v == null ? '' : v).trim();
@@ -460,17 +445,18 @@
     if (!m) return s;
     var n = parseInt(m[1], 10);
     if (n < 10000000) return s;
-    var yi = Math.floor(n / 100000000);
-    var wan = Math.floor((n % 100000000) / 10000);
-    wan = Math.floor(wan / 100) * 100;
-    var out = '';
-    if (yi) out += String(yi) + '亿';
-    if (wan) {
-      var ws = String(wan);
-      while (ws.length < 4) ws = '0' + ws;
-      out += cnWanDigits(ws.split(''));
+
+    var k = 0, base = 1;
+    while (n >= base * 10000 && k < POWER_UNITS.length - 1) {
+      base *= 10000;
+      k++;
     }
-    return out || '1千万';
+    var coef = n / base;
+    var prefix = '';
+    if (coef >= 1000) { coef = coef / 1000; prefix = '千'; }
+    var num = Math.floor(coef * 100) / 100;
+    var numStr = num.toFixed(2).replace(/\.?0+$/, '');
+    return numStr + prefix + POWER_UNITS[k];
   }
 
   function displayField(field, val) {
