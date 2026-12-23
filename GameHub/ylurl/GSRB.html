@@ -37,6 +37,7 @@
   .actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
   .btn {
     font: inherit; cursor: pointer;
+    display: inline-block; text-decoration: none; white-space: nowrap;
     border: 1px solid #1f1f1f; background: #1f1f1f; color: #fff;
     padding: 7px 15px; border-radius: 6px; font-size: 13px;
     line-height: 1.2;
@@ -258,6 +259,7 @@
     <textarea id="raw" spellcheck="false" placeholder="在此粘贴登记表"></textarea>
     <div class="actions">
       <button id="parseBtn" class="btn">解析</button>
+      <a id="pluginBtn" class="btn ghost" href="https://liangtz0518.github.io/gamehub/GameHub/ylurl/RBTC.zip" download="RBTC.zip" title="下载后解压，在浏览器扩展页开启「开发者模式」并加载已解压文件夹">下载插件 RBTC</a>
       <span id="status" class="status"></span>
     </div>
   </section>
@@ -323,6 +325,7 @@
   var undoBtn = $('undoBtn');
   var resetBtn = $('resetBtn');
   var copyBtn = $('copyBtn');
+  var pluginBtn = $('pluginBtn');
   var infoDate = $('infoDate');
   var infoName = $('infoName');
   var infoTotal = $('infoTotal');
@@ -430,6 +433,48 @@
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;');
+  }
+
+  // 战力显示：小于一千万原样显示；达到一千万用「数字+中文」简写（1千万 / 1千2百万 / 1亿）
+  // 只保留到百万位，避免长串数字；完整原值仍保存在数据里，鼠标悬停单元格可查看
+  var POWER_POS_UNITS = ['千', '百', '', ''];
+
+  function cnWanDigits(digits) {
+    var out = '';
+    var pendingZero = false;
+    for (var i = 0; i < digits.length; i++) {
+      var d = parseInt(digits[i], 10);
+      if (d === 0) {
+        if (out) pendingZero = true;
+      } else {
+        if (pendingZero) { out += '零'; pendingZero = false; }
+        out += String(d) + POWER_POS_UNITS[i];
+      }
+    }
+    return out + '万';
+  }
+
+  function formatPower(v) {
+    var s = String(v == null ? '' : v).trim();
+    var m = s.replace(/,/g, '').match(/^(\d+)(?:\.\d+)?$/);
+    if (!m) return s;
+    var n = parseInt(m[1], 10);
+    if (n < 10000000) return s;
+    var yi = Math.floor(n / 100000000);
+    var wan = Math.floor((n % 100000000) / 10000);
+    wan = Math.floor(wan / 100) * 100;
+    var out = '';
+    if (yi) out += String(yi) + '亿';
+    if (wan) {
+      var ws = String(wan);
+      while (ws.length < 4) ws = '0' + ws;
+      out += cnWanDigits(ws.split(''));
+    }
+    return out || '1千万';
+  }
+
+  function displayField(field, val) {
+    return (field === 'power' || field === 'gsPower') ? formatPower(val) : val;
   }
 
   function gsText(r) {
@@ -866,7 +911,11 @@
       var s = '<tr class="data-row" data-group="' + group + '" data-index="' + idx + '">';
       FIELDS.forEach(function (f) {
         var cls = 'cell-inner' + (row._stale && row._stale[f] ? ' stale' : '');
-        s += '<td><div class="' + cls + '" contenteditable="true" data-field="' + f + '">' + esc(row[f] || '') + '</div></td>';
+        var shown = displayField(f, row[f]);
+        var tip = (shown && String(row[f] || '') !== String(shown))
+          ? ' title="原值：' + esc(row[f]) + '"' : '';
+        s += '<td><div class="' + cls + '" contenteditable="true" data-field="' + f + '"' + tip + '>' +
+          esc(shown || '') + '</div></td>';
       });
       s += '<td class="op-cell"><div class="cell-inner op-inner"><button class="del-btn" data-group="' + group +
            '" data-index="' + idx + '">删除</button></div></td>';
@@ -926,6 +975,10 @@
       saveRowFields(state.owner, row.game, row.server, row.gs, row);
       syncRowStaleClass(group, idx, row);
     }
+    if ((field === 'power' || field === 'gsPower') && document.activeElement !== inner) {
+      var fmtPower = displayField(field, row[field]);
+      if (inner.textContent !== fmtPower) inner.textContent = fmtPower;
+    }
     saveSession();
   });
 
@@ -958,8 +1011,13 @@
     if (!tr) return;
     var g = tr.getAttribute('data-group');
     var idx = parseInt(tr.getAttribute('data-index'), 10);
+    var field = inner.getAttribute('data-field');
     var row = state.report && state.report[g] && state.report[g][idx];
     if (row) {
+      if (field === 'power' || field === 'gsPower') {
+        var fmtPower = displayField(field, row[field]);
+        if (inner.textContent !== fmtPower) inner.textContent = fmtPower;
+      }
       saveRowFields(state.owner, row.game, row.server, row.gs, row);
       syncRowStaleClass(g, idx, row);
       saveSession();
@@ -1009,8 +1067,8 @@
 
   function rowCells(row) {
     return [
-      row.game, row.server, row.player, row.pay, row.power,
-      row.gs, row.gsPower, row.accountType, row.summary
+      row.game, row.server, row.player, row.pay, displayField('power', row.power),
+      row.gs, displayField('gsPower', row.gsPower), row.accountType, row.summary
     ].map(function (v) { return String(v || ''); });
   }
 
@@ -1281,6 +1339,10 @@
     statusEl.className = 'status' + (isError ? ' err' : '');
     saveSession();
   }
+
+  if (pluginBtn) pluginBtn.addEventListener('click', function () {
+    setStatus('已开始下载 RBTC 插件：解压后在浏览器扩展页开启「开发者模式」，加载已解压文件夹');
+  });
 
   parseBtn.addEventListener('click', function () {
     var text = rawEl.value;
