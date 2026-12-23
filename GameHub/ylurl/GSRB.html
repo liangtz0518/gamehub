@@ -220,6 +220,16 @@
   }
   .del-btn:hover { color: #b3261e; }
 
+  .data-table td.chat-cell { position: relative; }
+  .chat-cell > .cell-inner { padding-right: 30px; }
+  .chat-btn {
+    position: absolute; right: 3px; top: 50%; transform: translateY(-50%);
+    font: inherit; font-size: 11px; line-height: 1;
+    padding: 2px 4px; border: 1px solid #d9d9d9; border-radius: 3px;
+    background: #fff; color: #4a6479; cursor: pointer;
+  }
+  .chat-btn:hover { border-color: #4a6479; color: #2f4b5c; }
+
   .mask {
     position: fixed; inset: 0; z-index: 50;
     background: rgba(0,0,0,.32);
@@ -517,6 +527,56 @@
 
   function gsText(r) {
     return [r.gsName, r.gsId].filter(Boolean).join('-');
+  }
+
+  // 与「聊天速查」一致的角色聊天后台地址；日期默认当日
+  var CHAT_URL_TPL = 'http://cpmanage.apyxkhuv.mumuyouxi.com/gm/chat/chat_list?zone_id=qlh&server_id=0&plat_id=&coss_server=&end_date={date}&role_id={id}&user_id=&role_name=&role_level=&role_level1=&ip_addr=&chat_msg=';
+
+  function extractRoleId(text) {
+    var s = String(text == null ? '' : text).trim();
+    if (/^\d+$/.test(s)) return s;
+    var m = s.match(/-(\d+)\s*$/);
+    return m ? m[1] : '';
+  }
+
+  function chatJumpUrl(game, id) {
+    if (!id || String(game || '').indexOf('大道') < 0) return '';
+    return CHAT_URL_TPL.replace('{date}', encodeURIComponent(todayKey()))
+      .replace('{id}', encodeURIComponent(id));
+  }
+
+  function syncChatBtn(td, game, text) {
+    if (!td) return;
+    var id = extractRoleId(text);
+    var url = chatJumpUrl(game, id);
+    var btn = td.querySelector('.chat-btn');
+    if (!url) {
+      if (btn) btn.parentNode.removeChild(btn);
+      return;
+    }
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chat-btn';
+      btn.textContent = '查';
+      btn.title = '查看该角色当日聊天';
+      td.appendChild(btn);
+    }
+    btn.setAttribute('data-chat-id', id);
+  }
+
+  function rowFieldText(tr, field) {
+    var el = tr && tr.querySelector('[data-field="' + field + '"]');
+    return el ? el.textContent : '';
+  }
+
+  function syncRowChatButtons(tr) {
+    if (!tr) return;
+    var game = rowFieldText(tr, 'game');
+    ['player', 'gs'].forEach(function (f) {
+      var el = tr.querySelector('[data-field="' + f + '"]');
+      if (el) syncChatBtn(el.parentNode, game, el.textContent);
+    });
   }
 
   function makeKey(owner, game, server, gs) {
@@ -1025,7 +1085,8 @@
         var shown = displayField(f, row[f]);
         var tip = (shown && String(row[f] || '') !== String(shown))
           ? ' title="原值：' + esc(row[f]) + '"' : '';
-        s += '<td><div class="' + cls + '"' + (readonly ? '' : ' contenteditable="true"') +
+        s += '<td' + ((f === 'player' || f === 'gs') ? ' class="chat-cell"' : '') +
+          '><div class="' + cls + '"' + (readonly ? '' : ' contenteditable="true"') +
           ' data-field="' + f + '"' + tip + '>' + esc(shown || '') + '</div></td>';
       });
       s += '<td class="op-cell"><div class="cell-inner op-inner"><button class="del-btn" data-group="' + group +
@@ -1046,6 +1107,8 @@
     });
 
     dataTable.innerHTML = html;
+    var dRows = dataTable.querySelectorAll('tr.data-row');
+    for (var ri = 0; ri < dRows.length; ri++) syncRowChatButtons(dRows[ri]);
     resultBlock.hidden = false;
 
     if (state.focusTarget) {
@@ -1094,6 +1157,7 @@
       if (inner.textContent !== fmtPower) inner.textContent = fmtPower;
     }
     syncRowChatReadonly(group, idx, row);
+    syncRowChatButtons(tr);
     saveSession();
   });
 
@@ -1141,6 +1205,18 @@
   });
 
   dataTable.addEventListener('click', function (e) {
+    var chatBtn = e.target.closest('.chat-btn');
+    if (chatBtn) {
+      var cTr = chatBtn.closest('tr[data-group]');
+      var cIdx = cTr ? parseInt(cTr.getAttribute('data-index'), 10) : -1;
+      var cGroup = cTr ? cTr.getAttribute('data-group') : '';
+      var cRow = state.report && state.report[cGroup] && state.report[cGroup][cIdx];
+      var cId = chatBtn.getAttribute('data-chat-id') || extractRoleId(rowFieldText(cTr, 'gs'));
+      var cUrl = chatJumpUrl(cRow ? cRow.game : rowFieldText(cTr, 'game'), cId);
+      if (cUrl) window.open(cUrl, '_blank', 'noopener');
+      return;
+    }
+
     var addBtn = e.target.closest('.add-btn');
     if (addBtn) {
       var group = addBtn.getAttribute('data-group');
