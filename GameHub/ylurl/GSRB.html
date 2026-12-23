@@ -1482,6 +1482,46 @@
     updateHistoryButtons();
   }
 
+  // 跨天后即使不重新解析（iframe 切换恢复会话 / 页面跨过午夜），也按缓存日期重算标红
+  function refreshStaleByDate() {
+    if (!state.report) return;
+    var today = todayKey();
+    var cache = readRowCache();
+    var cacheDirty = false;
+
+    ['today', 'hist'].forEach(function (g) {
+      state.report[g].forEach(function (row) {
+        var key = row._key || makeKey(state.owner, row.game, row.server, row.gs);
+        var entry = key ? cache[key] : null;
+        row._stale = row._stale || {};
+        row._staleBase = row._staleBase || {};
+        DAILY_FIELDS.forEach(function (f) {
+          var d = entry && entry.dates && entry.dates[f];
+          var p = entry && entry.pending ? entry.pending[f] : null;
+          if (row[f] && d && d < today) {
+            var base = p && p.value === row[f] ? p.value : row[f];
+            if (!entry.pending) entry.pending = {};
+            entry.pending[f] = { value: base, date: d };
+            row._stale[f] = true;
+            row._staleBase[f] = base;
+            cacheDirty = true;
+          } else {
+            delete row._stale[f];
+            delete row._staleBase[f];
+            if (entry && entry.pending && entry.pending[f]) {
+              delete entry.pending[f];
+              cacheDirty = true;
+            }
+          }
+        });
+      });
+    });
+
+    if (cacheDirty) writeRowCache(cache);
+    renderReport();
+    saveSession();
+  }
+
   var isReload = false;
   try {
     var nav = performance.getEntriesByType('navigation')[0];
@@ -1490,6 +1530,21 @@
   } catch (e) {}
   if (isReload) writeSession(null);
   else restoreSession(readSession());
+  refreshStaleByDate();
+
+  var lastCheckedDate = todayKey();
+  function checkDayRollover() {
+    var t = todayKey();
+    if (t !== lastCheckedDate) {
+      lastCheckedDate = t;
+      refreshStaleByDate();
+    }
+  }
+  setInterval(checkDayRollover, 60000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) checkDayRollover();
+  });
+  window.addEventListener('focus', checkDayRollover);
 
   window.addEventListener('pagehide', saveSession);
   window.addEventListener('beforeunload', saveSession);
