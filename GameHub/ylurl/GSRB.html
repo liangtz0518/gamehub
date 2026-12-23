@@ -199,9 +199,11 @@
   .data-table tr.head-row td:nth-child(8),
   .data-table tr.data-row td:nth-child(8) { min-width: 86px; }
   .data-table tr.head-row td:nth-child(9),
-  .data-table tr.data-row td:nth-child(9) { min-width: 180px; }
+  .data-table tr.data-row td:nth-child(9) { min-width: 78px; }
   .data-table tr.head-row td:nth-child(10),
-  .data-table tr.data-row td:nth-child(10) { min-width: 54px; }
+  .data-table tr.data-row td:nth-child(10) { min-width: 180px; }
+  .data-table tr.head-row td:nth-child(11),
+  .data-table tr.data-row td:nth-child(11) { min-width: 54px; }
 
   .op-cell { text-align: center; padding: 0 !important; }
   .op-inner { justify-content: center; padding: 0 8px; }
@@ -350,15 +352,15 @@
   var ROW_CACHE_KEY = 'gs_row_cache_v4';
   var OLD_ROW_CACHE_KEY = 'gs_row_cache_v3';
   var OLD_PLAYER_CACHE_KEY = 'gs_player_cache_v2';
-  var MEM_FIELDS = ['player', 'pay', 'power', 'gsPower', 'summary'];
-  var DAILY_FIELDS = ['pay', 'power', 'gsPower', 'summary'];
+  var MEM_FIELDS = ['player', 'pay', 'power', 'gsPower', 'chatCount', 'summary'];
+  var DAILY_FIELDS = ['pay', 'power', 'gsPower', 'chatCount', 'summary'];
   var STALE_COLOR = '#b3261e';
   var FONT = '"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif';
 
-  var HEAD = ['游戏', '区服', '玩家', '玩家付费', '玩家战力', 'GS', 'GS战力', '账号类型', '进驻小结'];
-  var FIELDS = ['game', 'server', 'player', 'pay', 'power', 'gs', 'gsPower', 'accountType', 'summary'];
-  var DATA_MIN_W = [110, 56, 110, 78, 78, 130, 78, 86, 180];
-  var DATA_MAX_W = [200, 100, 180, 120, 120, 200, 120, 140, 300];
+  var HEAD = ['游戏', '区服', '玩家', '玩家付费', '玩家战力', 'GS', 'GS战力', '账号类型', '今日聊天', '进驻小结'];
+  var FIELDS = ['game', 'server', 'player', 'pay', 'power', 'gs', 'gsPower', 'accountType', 'chatCount', 'summary'];
+  var DATA_MIN_W = [110, 56, 110, 78, 78, 130, 78, 86, 78, 180];
+  var DATA_MAX_W = [200, 100, 180, 120, 120, 200, 120, 140, 120, 300];
   var LINE_H = 16;
   var ROW_PAD = 12;
 
@@ -778,7 +780,7 @@
   function emptyRow() {
     return {
       game: '', server: '', player: '', pay: '', power: '',
-      gs: '', gsPower: '', accountType: '', summary: '',
+      gs: '', gsPower: '', accountType: '', chatCount: '', summary: '',
       _stale: {}, _staleBase: {}, _key: ''
     };
   }
@@ -808,6 +810,7 @@
         gs: gs,
         gsPower: entry.gsPower || '',
         accountType: r.accountType,
+        chatCount: entry.chatCount || '',
         summary: entry.summary || '',
         _stale: {},
         _staleBase: {},
@@ -878,7 +881,7 @@
     var html = '';
 
     function groupRow(group, title) {
-      return '<tr class="group-row"><td colspan="10"><div class="group-bar">' +
+      return '<tr class="group-row"><td colspan="' + (HEAD.length + 1) + '"><div class="group-bar">' +
         '<span class="group-title">' + title + '</span>' +
         '<button class="add-btn" data-group="' + group + '">添加行</button>' +
         '</div></td></tr>';
@@ -1054,7 +1057,7 @@
   function rowCells(row) {
     return [
       row.game, row.server, row.player, row.pay, displayField('power', row.power),
-      row.gs, displayField('gsPower', row.gsPower), row.accountType, row.summary
+      row.gs, displayField('gsPower', row.gsPower), row.accountType, row.chatCount, row.summary
     ].map(function (v) { return String(v || ''); });
   }
 
