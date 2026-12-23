@@ -136,6 +136,7 @@
     background: #fafafa;
     box-shadow: inset 0 0 0 1px #b3b3b3;
   }
+  .cell-inner.readonly { background: #f7f8fa; cursor: default; user-select: none; }
   .cell-inner.stale { color: #b3261e; }
 
   .data-table tr.group-row td {
@@ -256,23 +257,23 @@
   <section class="panel">
     <div class="row-between">
       <label for="raw">登记表</label>
-      <span class="hint">从 Excel 复制，含表头</span>
+      <span class="hint">复制进驻登记表的A:L列粘贴至此</span>
     </div>
     <textarea id="raw" spellcheck="false" placeholder="在此粘贴登记表"></textarea>
     <div class="actions">
-      <button id="parseBtn" class="btn">解析</button>
-      <a id="pluginBtn" class="btn ghost" href="https://liangtz0518.github.io/gamehub/GameHub/ylurl/RBTC.zip" download="RBTC.zip" title="下载后解压，在浏览器扩展页开启「开发者模式」并加载已解压文件夹">下载插件 RBTC</a>
+      <button id="parseBtn" class="btn">整理</button>
+      <a id="pluginBtn" class="btn ghost" href="https://liangtz0518.github.io/gamehub/GameHub/ylurl/RBTC.zip" download="RBTC.zip" title="下载后解压，在浏览器扩展页开启「开发者模式」并加载已解压文件夹">下载插件</a>
       <span id="status" class="status"></span>
     </div>
   </section>
 
   <section id="resultBlock" hidden>
     <div class="toolbar">
-      <div class="who">使用人 <span id="ownerName">—</span></div>
+      <div class="who">GS <span id="ownerName">—</span></div>
       <div class="toolbar-actions">
         <button id="undoBtn" class="btn ghost" disabled>撤销</button>
         <button id="resetBtn" class="btn ghost" disabled>恢复原始</button>
-        <button id="reselectBtn" class="btn ghost">重新选择使用人</button>
+        <button id="reselectBtn" class="btn ghost">重新选择GS</button>
         <button id="copyBtn" class="btn">复制图片</button>
       </div>
     </div>
@@ -338,7 +339,7 @@
   var confirmOkBtn = $('confirmOkBtn');
   var confirmCancelBtn = $('confirmCancelBtn');
 
-  // 允许显示的使用人名单：增减人员直接修改这个数组即可（顺序即弹窗顺序）
+  // 允许显示的GS名单：增减人员直接修改这个数组即可（顺序即弹窗顺序）
   var OWNER_WHITELIST = [
     '艾爽', '陈汝澄', '赵学文', '张靖', '李泳洪',
     '汪龙清', '张严博', '彭小豪', '邹耀文', '郑宇辉', '何文熙'
@@ -655,7 +656,7 @@
     if (changed) writeRowCache(cache);
   }
 
-  /* ---------- 解析登记表 ---------- */
+  /* ---------- 整理登记表 ---------- */
 
   function parseTable(text) {
     var lines = text.replace(/\u00a0/g, ' ').split(/\r?\n/).filter(function (l) {
@@ -711,7 +712,7 @@
       });
     }
 
-    if (!rows.length) return { error: '未解析到有效数据行' };
+    if (!rows.length) return { error: '未整理到有效数据行' };
 
     var owners = [];
     rows.forEach(function (row) {
@@ -870,6 +871,26 @@
 
   /* ---------- 渲染页面表格 ---------- */
 
+  // 与 RBTC 扩展一致：游戏名含「大道」且 GS 列为「角色名-ID」时才自动查询今日聊天
+  function isAutoChatRow(row) {
+    return String((row && row.game) || '').indexOf('大道') >= 0 &&
+      /-\d+\s*$/.test(String((row && row.gs) || '').trim());
+  }
+
+  function syncRowChatReadonly(group, idx, row) {
+    var el = dataTable.querySelector(
+      'tr[data-group="' + group + '"][data-index="' + idx + '"] [data-field="chatCount"]'
+    );
+    if (!el) return;
+    if (isAutoChatRow(row)) {
+      el.classList.add('readonly');
+      el.removeAttribute('contenteditable');
+    } else {
+      el.classList.remove('readonly');
+      el.setAttribute('contenteditable', 'true');
+    }
+  }
+
   function renderReport() {
     if (!state.report) return;
 
@@ -899,12 +920,14 @@
     function dataRow(group, row, idx) {
       var s = '<tr class="data-row" data-group="' + group + '" data-index="' + idx + '">';
       FIELDS.forEach(function (f) {
-        var cls = 'cell-inner' + (row._stale && row._stale[f] ? ' stale' : '');
+        var readonly = (f === 'chatCount' && isAutoChatRow(row));
+        var cls = 'cell-inner' + (row._stale && row._stale[f] ? ' stale' : '') +
+          (readonly ? ' readonly' : '');
         var shown = displayField(f, row[f]);
         var tip = (shown && String(row[f] || '') !== String(shown))
           ? ' title="原值：' + esc(row[f]) + '"' : '';
-        s += '<td><div class="' + cls + '" contenteditable="true" data-field="' + f + '"' + tip + '>' +
-          esc(shown || '') + '</div></td>';
+        s += '<td><div class="' + cls + '"' + (readonly ? '' : ' contenteditable="true"') +
+          ' data-field="' + f + '"' + tip + '>' + esc(shown || '') + '</div></td>';
       });
       s += '<td class="op-cell"><div class="cell-inner op-inner"><button class="del-btn" data-group="' + group +
            '" data-index="' + idx + '">删除</button></div></td>';
@@ -939,7 +962,7 @@
   /* ---------- 表格编辑与增删 ---------- */
 
   dataTable.addEventListener('input', function (e) {
-    var inner = e.target.closest('[contenteditable]');
+    var inner = e.target.closest('[data-field]');
     if (!inner) return;
 
     var tr = inner.closest('tr[data-group]');
@@ -951,6 +974,9 @@
 
     var row = state.report && state.report[group] && state.report[group][idx];
     if (!row) return;
+
+    // 「今日聊天」仅对已支持自动查询的行禁止手改，仍允许扩展回填触发的程序化 input
+    if (field === 'chatCount' && e.isTrusted && isAutoChatRow(row)) return;
 
     var editKey = group + ':' + idx + ':' + field;
     if (state.lastEdit !== editKey) {
@@ -968,6 +994,7 @@
       var fmtPower = displayField(field, row[field]);
       if (inner.textContent !== fmtPower) inner.textContent = fmtPower;
     }
+    syncRowChatReadonly(group, idx, row);
     saveSession();
   });
 
@@ -994,7 +1021,7 @@
   }
 
   dataTable.addEventListener('focusout', function (e) {
-    var inner = e.target.closest('[contenteditable]');
+    var inner = e.target.closest('[contenteditable="true"]');
     if (!inner) return;
     var tr = inner.closest('tr[data-group]');
     if (!tr) return;
@@ -1009,6 +1036,7 @@
       }
       saveRowFields(state.owner, row.game, row.server, row.gs, row);
       syncRowStaleClass(g, idx, row);
+      syncRowChatReadonly(g, idx, row);
       saveSession();
     }
   });
@@ -1037,13 +1065,13 @@
   });
 
   dataTable.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' && e.target.closest('[contenteditable]')) {
+    if (e.key === 'Enter' && e.target.closest('[contenteditable="true"]')) {
       e.preventDefault();
     }
   });
 
   dataTable.addEventListener('paste', function (e) {
-    var inner = e.target.closest('[contenteditable]');
+    var inner = e.target.closest('[contenteditable="true"]');
     if (!inner) return;
     e.preventDefault();
     var text = (e.clipboardData || window.clipboardData).getData('text/plain')
@@ -1321,7 +1349,7 @@
     setStatus('已选择：' + name);
   }
 
-  /* ---------- 解析按钮 ---------- */
+  /* ---------- 整理按钮 ---------- */
 
   function setStatus(text, isError) {
     statusEl.textContent = text || '';
@@ -1330,7 +1358,7 @@
   }
 
   if (pluginBtn) pluginBtn.addEventListener('click', function () {
-    setStatus('已开始下载 RBTC 插件：解压后在浏览器扩展页开启「开发者模式」，加载已解压文件夹');
+    setStatus('已开始下载插件：解压后在浏览器扩展页开启「开发者模式」，加载已解压文件夹');
   });
 
   parseBtn.addEventListener('click', function () {
@@ -1355,19 +1383,19 @@
       state.owner = null;
       state.report = null;
       resultBlock.hidden = true;
-      setStatus('登记表中没有名单内的使用人', true);
+      setStatus('登记表中没有名单内的GS', true);
       return;
     }
 
     var cached = readOwnerCache();
     if (cached && state.owners.indexOf(cached) >= 0) {
       chooseOwner(cached);
-      setStatus('已解析 ' + res.rows.length + ' 行');
+      setStatus('已整理 ' + res.rows.length + ' 行');
     } else {
       state.owner = null;
       state.report = null;
       resultBlock.hidden = true;
-      setStatus('已解析 ' + res.rows.length + ' 行，请选择进驻人');
+      setStatus('已整理 ' + res.rows.length + ' 行，请选择进驻人');
       openModal();
     }
   });
@@ -1533,7 +1561,7 @@
     updateHistoryButtons();
   }
 
-  // 跨天后即使不重新解析（iframe 切换恢复会话 / 页面跨过午夜），也按缓存日期重算标红
+  // 跨天后即使不重新整理（iframe 切换恢复会话 / 页面跨过午夜），也按缓存日期重算标红
   function refreshStaleByDate() {
     if (!state.report) return;
     var today = todayKey();
