@@ -243,6 +243,33 @@
   .confirm-msg { font-size: 13px; color: #444; line-height: 1.6; margin: -4px 0 18px; }
   .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
 
+  .diff-dialog {
+    width: 680px; max-width: 94vw; max-height: 86vh;
+    display: flex; flex-direction: column;
+  }
+  .diff-dialog h2 { margin-bottom: 4px; }
+  .diff-tip { font-size: 12px; color: #6b6b6b; margin: 0 0 10px; }
+  .diff-quick { display: flex; gap: 8px; margin-bottom: 10px; }
+  .diff-quick .btn { padding: 4px 10px; font-size: 12px; }
+  .diff-list {
+    flex: 1; overflow: auto; min-height: 60px;
+    border: 1px solid #e5e5e5; border-radius: 6px; margin-bottom: 14px;
+  }
+  .diff-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    padding: 8px 10px; border-bottom: 1px solid #f0f0f0;
+    font-size: 12px; line-height: 1.5;
+  }
+  .diff-item:last-child { border-bottom: none; }
+  .diff-item input { margin: 3px 0 0; cursor: pointer; flex: none; }
+  .diff-body { flex: 1; min-width: 0; }
+  .diff-where { color: #6b6b6b; margin-right: 6px; }
+  .diff-field { color: #1c1c1c; font-weight: 600; margin-right: 6px; }
+  .diff-old { color: #8a8a8a; text-decoration: line-through; }
+  .diff-new { color: #1c1c1c; font-weight: 600; }
+  .diff-arrow { color: #999; margin: 0 5px; }
+  .diff-val { word-break: break-all; }
+
   @media (max-width: 640px) {
     main { padding: 24px 12px 48px; }
     .toolbar { flex-direction: column; align-items: flex-start; }
@@ -313,6 +340,22 @@
   </div>
 </div>
 
+<div class="mask" id="diffMask" hidden>
+  <div class="dialog diff-dialog" role="dialog" aria-labelledby="diffTitle">
+    <h2 id="diffTitle">新数据与已缓存数据有差异</h2>
+    <p class="diff-tip">勾选需要覆盖的项：勾选采用新数据，不勾选保留当前数据</p>
+    <div class="diff-quick">
+      <button id="diffAllBtn" class="btn ghost" type="button">全部覆盖</button>
+      <button id="diffNoneBtn" class="btn ghost" type="button">全部保留</button>
+    </div>
+    <div class="diff-list" id="diffList"></div>
+    <div class="confirm-actions">
+      <button id="diffCancelBtn" class="btn ghost" type="button">取消整理</button>
+      <button id="diffOkBtn" class="btn" type="button">应用所选</button>
+    </div>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -338,6 +381,12 @@
   var confirmMask = $('confirmMask');
   var confirmOkBtn = $('confirmOkBtn');
   var confirmCancelBtn = $('confirmCancelBtn');
+  var diffMask = $('diffMask');
+  var diffList = $('diffList');
+  var diffAllBtn = $('diffAllBtn');
+  var diffNoneBtn = $('diffNoneBtn');
+  var diffCancelBtn = $('diffCancelBtn');
+  var diffOkBtn = $('diffOkBtn');
 
   // 允许显示的GS名单：增减人员直接修改这个数组即可（顺序即弹窗顺序）
   var OWNER_WHITELIST = [
@@ -786,26 +835,50 @@
     };
   }
 
-  function buildReport(owner) {
-    if (!owner) return;
+  // 纯计算报表，不写 state / localStorage；供正常整理与差异对比共用
+  function buildReportData(owner, sourceRows, oldRep) {
+    if (!owner) return null;
 
     var today = todayKey();
     var cache = readRowCache();
     var cacheDirty = false;
 
-    var rows = state.parsedRows.filter(function (r) {
+    var rows = (sourceRows || state.parsedRows).filter(function (r) {
       return String(r.owner || '').trim() === owner &&
              String(r.status || '').indexOf('在带') >= 0;
     });
 
+    // 行匹配到旧行但锚点变了：在内存里把旧缓存迁到新锚点，避免把记忆字段误报成「被清空」
+    function findLegacyEntry(r, key) {
+      if (!key || cache[key] || !oldRep) return null;
+      var srv = String(r.server || '').trim();
+      var gm = String(r.game || '').trim();
+      var gs = gsText(r);
+      var exact = [], loose = [];
+      ['today', 'hist'].forEach(function (g) {
+        oldRep[g].forEach(function (or) {
+          if (!or._key || !cache[or._key]) return;
+          if (String(or.server || '').trim() === srv && String(or.gs || '').trim() === gs) exact.push(or._key);
+          else if (String(or.game || '').trim() === gm && String(or.server || '').trim() === srv) loose.push(or._key);
+        });
+      });
+      var candidates = exact.concat(loose);
+      for (var i = 0; i < candidates.length; i++) {
+        if (candidates[i] !== key) return cache[candidates[i]];
+      }
+      return null;
+    }
+
     function toRow(r, isHist) {
       var gs = gsText(r);
       var key = makeKey(owner, r.game, r.server, gs);
-      var entry = key ? (cache[key] || {}) : {};
+      var entry = key ? (cache[key] || findLegacyEntry(r, key) || {}) : {};
+      if (key && !cache[key] && entry) { cache[key] = entry; cacheDirty = true; }
       var row = {
         game: r.game,
         server: r.server,
-        player: entry.player || r.player || '',
+        // 登记表的玩家列有新值时优先采用，冲突交给差异弹窗让用户决定是否覆盖缓存
+        player: r.player || entry.player || '',
         pay: entry.pay || '',
         power: entry.power || '',
         gs: gs,
@@ -857,10 +930,36 @@
       .sort(byServer)
       .map(function (r) { return toRow(r, true); });
 
-    if (cacheDirty) writeRowCache(cache);
+    return {
+      today: todayRows,
+      hist: histRows,
+      cache: cache,
+      cacheDirty: cacheDirty
+    };
+  }
 
+  // 首次整理/切换 GS 时，登记表「玩家」列有值则以新值同步缓存
+  function syncPlayerFromReport(report) {
+    var cache = readRowCache(), dirty = false;
+    ['today', 'hist'].forEach(function (g) {
+      report[g].forEach(function (row) {
+        var entry = row._key ? cache[row._key] : null;
+        if (entry && row.player && row.player !== entry.player) {
+          entry.player = row.player;
+          dirty = true;
+        }
+      });
+    });
+    if (dirty) writeRowCache(cache);
+  }
+
+  function buildReport(owner) {
+    var data = buildReportData(owner);
+    if (!data) return;
+    if (data.cacheDirty) writeRowCache(data.cache);
+    syncPlayerFromReport({ today: data.today, hist: data.hist });
     state.owner = owner;
-    state.report = { today: todayRows, hist: histRows };
+    state.report = { today: data.today, hist: data.hist };
     renderReport();
     state.history = [];
     state.lastEdit = null;
@@ -1349,6 +1448,292 @@
     setStatus('已选择：' + name);
   }
 
+  /* ---------- 差异逐项选择覆盖 ---------- */
+
+  function rowWhere(r) {
+    return [r.game, r.server, r.gs].filter(Boolean).join(' · ');
+  }
+
+  // 对比当前报表与新整理的报表，逐行逐字段列出差异
+  function computeDiffs(oldRep, newRep) {
+    var diffs = [], pairs = [], newOnly = [], oldOnly = [];
+    var oldAll = [], newAll = [];
+    ['today', 'hist'].forEach(function (g) {
+      oldRep[g].forEach(function (r, idx) { oldAll.push({ group: g, idx: idx, row: r }); });
+      newRep[g].forEach(function (r, idx) { newAll.push({ group: g, idx: idx, row: r }); });
+    });
+
+    var usedOld = {}, usedNew = {};
+    function posKey(it) { return it.group + ':' + it.idx; }
+
+    // 优先按「区服+GS」匹配（GS ID 唯一），再按「游戏+区服」兜底
+    [
+      function (r) { return String(r.server || '').trim() + '|' + String(r.gs || '').trim(); },
+      function (r) { return String(r.game || '').trim() + '|' + String(r.server || '').trim(); }
+    ].forEach(function (keyFn) {
+      var oldMap = {}, newMap = {};
+      oldAll.forEach(function (it) {
+        var k = keyFn(it.row);
+        if (k && !usedOld[posKey(it)]) (oldMap[k] = oldMap[k] || []).push(it);
+      });
+      newAll.forEach(function (it) {
+        var k = keyFn(it.row);
+        if (k && !usedNew[posKey(it)]) (newMap[k] = newMap[k] || []).push(it);
+      });
+      Object.keys(newMap).forEach(function (k) {
+        var ns = newMap[k], os = oldMap[k] || [];
+        if (ns.length !== 1 || os.length !== 1) return;
+        var o = os[0], n = ns[0];
+        if (usedOld[posKey(o)] || usedNew[posKey(n)]) return;
+        usedOld[posKey(o)] = true;
+        usedNew[posKey(n)] = true;
+        pairs.push({ old: o, new: n });
+      });
+    });
+
+    pairs.forEach(function (p, pi) {
+      FIELDS.forEach(function (f) {
+        var ov = String(p.old.row[f] == null ? '' : p.old.row[f]);
+        var nv = String(p.new.row[f] == null ? '' : p.new.row[f]);
+        if (ov === nv) return;
+        diffs.push({
+          id: 'cell:' + pi + ':' + f,
+          kind: 'cell',
+          field: f,
+          pair: pi,
+          where: rowWhere(p.new.row),
+          fieldName: HEAD[FIELDS.indexOf(f)],
+          oldVal: ov,
+          newVal: nv,
+          checked: true
+        });
+      });
+      if (p.old.group !== p.new.group) {
+        diffs.push({
+          id: 'group:' + pi,
+          kind: 'group',
+          pair: pi,
+          where: rowWhere(p.new.row),
+          fieldName: '所属分组',
+          oldVal: p.old.group === 'today' ? '今日进驻' : '历史进驻',
+          newVal: p.new.group === 'today' ? '今日进驻' : '历史进驻',
+          checked: true
+        });
+      }
+    });
+
+    oldAll.forEach(function (it) {
+      if (usedOld[posKey(it)]) return;
+      oldOnly.push(it);
+      diffs.push({
+        id: 'remove:' + posKey(it),
+        kind: 'remove',
+        where: rowWhere(it.row),
+        fieldName: '整行',
+        oldVal: '当前存在',
+        newVal: '新数据中无此行',
+        checked: true
+      });
+    });
+    newAll.forEach(function (it) {
+      if (usedNew[posKey(it)]) return;
+      newOnly.push(it);
+      diffs.push({
+        id: 'add:' + posKey(it),
+        kind: 'add',
+        where: rowWhere(it.row),
+        fieldName: '整行',
+        oldVal: '当前无此行',
+        newVal: '新数据新增',
+        checked: true
+      });
+    });
+
+    return { diffs: diffs, pairs: pairs, newOnly: newOnly, oldOnly: oldOnly };
+  }
+
+  // 按勾选结果生成最终报表，并精确同步缓存（只改确有覆盖的字段，不动其他字段的日期/标红）
+  function applyDiffDecisions(owner, diffInfo, checkedMap) {
+    var diffs = diffInfo.diffs;
+    var result = { today: [], hist: [] };
+    var pairRows = {};
+
+    diffInfo.pairs.forEach(function (p, pi) {
+      var r = cloneRow(p.new.row);
+      // 保留旧锚点，便于把旧缓存整条迁移到新锚点
+      r._key = p.old.row._key || p.new.row._key || '';
+      FIELDS.forEach(function (f) {
+        if (checkedMap['cell:' + pi + ':' + f] === false) {
+          r[f] = String(p.old.row[f] == null ? '' : p.old.row[f]);
+          if (DAILY_FIELDS.indexOf(f) >= 0) {
+            r._stale = r._stale || {};
+            r._staleBase = r._staleBase || {};
+            var oldRow = p.old.row;
+            if (oldRow._stale && oldRow._stale[f]) {
+              r._stale[f] = true;
+              r._staleBase[f] = oldRow._staleBase[f] || r[f];
+            } else {
+              delete r._stale[f];
+              delete r._staleBase[f];
+            }
+          }
+        } else if (DAILY_FIELDS.indexOf(f) >= 0) {
+          if (r._stale) delete r._stale[f];
+          if (r._staleBase) delete r._staleBase[f];
+        }
+      });
+      var group = checkedMap['group:' + pi] === false ? p.old.group : p.new.group;
+      result[group].push(r);
+      pairRows[pi] = r;
+    });
+
+    diffInfo.newOnly.forEach(function (it) {
+      if (checkedMap['add:' + posKey(it)] !== false) {
+        result[it.group].push(cloneRow(it.row));
+      }
+    });
+    diffInfo.oldOnly.forEach(function (it) {
+      if (checkedMap['remove:' + posKey(it)] === false) {
+        result[it.group].push(cloneRow(it.row));
+      }
+    });
+
+    ['today', 'hist'].forEach(function (g) { result[g].sort(byServer); });
+
+    function posKey(it) { return it.group + ':' + it.idx; }
+
+    var today = todayKey();
+    var cache = readRowCache();
+    ['today', 'hist'].forEach(function (g) {
+      result[g].forEach(function (row) {
+        var newKey = makeKey(owner, row.game, row.server, row.gs);
+        var oldKey = row._key || '';
+        if (!newKey) return;
+        if (oldKey && oldKey !== newKey && cache[oldKey] && !cache[newKey]) {
+          cache[newKey] = cache[oldKey];
+          delete cache[oldKey];
+        }
+        row._key = newKey;
+      });
+    });
+
+    diffs.forEach(function (d) {
+      if (d.kind !== 'cell' || !checkedMap[d.id]) return;
+      var row = pairRows[d.pair];
+      var key = row && row._key;
+      if (!key) return;
+      var entry = cache[key] || (cache[key] = {});
+      if (d.field === 'player') {
+        if (d.newVal) entry.player = d.newVal;
+        else delete entry.player;
+      } else if (DAILY_FIELDS.indexOf(d.field) >= 0) {
+        var p = entry.pending && entry.pending[d.field];
+        if (p && d.newVal === p.value) {
+          entry[d.field] = p.value;
+          entry.dates = entry.dates || {};
+          entry.dates[d.field] = p.date;
+        } else if (d.newVal) {
+          entry[d.field] = d.newVal;
+          entry.dates = entry.dates || {};
+          entry.dates[d.field] = today;
+        } else {
+          delete entry[d.field];
+          if (entry.dates) delete entry.dates[d.field];
+        }
+      }
+    });
+
+    // 与 buildReport 一致：历史行把登记表里的记忆字段补进缓存
+    result.hist.forEach(function (row) {
+      var entry = row._key ? cache[row._key] : null;
+      if (!entry) return;
+      var changed = false;
+      MEM_FIELDS.forEach(function (f) {
+        if (row[f] && !entry[f]) { entry[f] = row[f]; changed = true; }
+      });
+      if (changed) {
+        entry.dates = entry.dates || {};
+        DAILY_FIELDS.forEach(function (f) {
+          if (row[f] && !entry.dates[f]) entry.dates[f] = today;
+        });
+      }
+    });
+    writeRowCache(cache);
+
+    state.report = result;
+    renderReport();
+    refreshStaleByDate();
+    state.history = [];
+    state.lastEdit = null;
+    state.initialSnapshot = snapshotReport();
+    updateHistoryButtons();
+    saveSession();
+  }
+
+  var currentDiffs = null;
+  var diffDecideCb = null;
+
+  function setAllDiffChecked(flag) {
+    if (!currentDiffs) return;
+    currentDiffs.forEach(function (d) { d.checked = flag; });
+    var boxes = diffList.querySelectorAll('input[data-diff-id]');
+    for (var i = 0; i < boxes.length; i++) boxes[i].checked = flag;
+  }
+
+  var diffCancelCb = null;
+
+  function closeDiff(apply) {
+    var cb = diffDecideCb, cancelCb = diffCancelCb, ds = currentDiffs;
+    currentDiffs = null;
+    diffDecideCb = null;
+    diffCancelCb = null;
+    diffMask.hidden = true;
+    if (apply && cb) {
+      var map = {};
+      ds.forEach(function (d) { map[d.id] = !!d.checked; });
+      cb(map);
+    } else if (!apply && cancelCb) {
+      cancelCb();
+    }
+  }
+
+  function openDiff(diffInfo, cb, cancelCb) {
+    currentDiffs = diffInfo.diffs;
+    diffDecideCb = cb;
+    diffCancelCb = cancelCb || null;
+    diffList.innerHTML = '';
+    diffInfo.diffs.forEach(function (d) {
+      var label = document.createElement('label');
+      label.className = 'diff-item';
+      var input = document.createElement('input');
+      input.type = 'checkbox';
+      input.checked = true;
+      input.setAttribute('data-diff-id', d.id);
+      input.addEventListener('change', function () { d.checked = input.checked; });
+
+      var body = document.createElement('div');
+      body.className = 'diff-body';
+      body.innerHTML =
+        '<span class="diff-where">' + esc(d.where) + '</span>' +
+        '<span class="diff-field">' + esc(d.fieldName) + '</span>' +
+        '<span class="diff-old">' + esc(d.oldVal || '（空）') + '</span>' +
+        '<span class="diff-arrow">→</span>' +
+        '<span class="diff-new">' + esc(d.newVal || '（空）') + '</span>';
+      label.appendChild(input);
+      label.appendChild(body);
+      diffList.appendChild(label);
+    });
+    diffMask.hidden = false;
+  }
+
+  diffAllBtn.addEventListener('click', function () { setAllDiffChecked(true); });
+  diffNoneBtn.addEventListener('click', function () { setAllDiffChecked(false); });
+  diffCancelBtn.addEventListener('click', function () { closeDiff(false); });
+  diffOkBtn.addEventListener('click', function () { closeDiff(true); });
+  diffMask.addEventListener('click', function (e) {
+    if (e.target === diffMask) closeDiff(false);
+  });
+
   /* ---------- 整理按钮 ---------- */
 
   function setStatus(text, isError) {
@@ -1375,11 +1760,10 @@
       return;
     }
 
-    state.parsedRows = res.rows;
-    state.owners = OWNER_WHITELIST.filter(function (o) {
+    var newOwners = OWNER_WHITELIST.filter(function (o) {
       return res.owners.indexOf(o) >= 0;
     });
-    if (!state.owners.length) {
+    if (!newOwners.length) {
       state.owner = null;
       state.report = null;
       resultBlock.hidden = true;
@@ -1388,16 +1772,40 @@
     }
 
     var cached = readOwnerCache();
-    if (cached && state.owners.indexOf(cached) >= 0) {
-      chooseOwner(cached);
-      setStatus('已整理 ' + res.rows.length + ' 行');
-    } else {
+    var targetOwner = (cached && newOwners.indexOf(cached) >= 0) ? cached : null;
+    if (!targetOwner) {
+      state.parsedRows = res.rows;
+      state.owners = newOwners;
       state.owner = null;
       state.report = null;
       resultBlock.hidden = true;
       setStatus('已整理 ' + res.rows.length + ' 行，请选择进驻人');
       openModal();
+      return;
     }
+
+    // 重新整理（含「从云文档读取」自动触发）时，先与当前/缓存数据逐项对比
+    if (state.report && state.owner === targetOwner) {
+      var draft = buildReportData(targetOwner, res.rows, state.report);
+      var diffInfo = computeDiffs(state.report, { today: draft.today, hist: draft.hist });
+      if (diffInfo.diffs.length) {
+        openDiff(diffInfo, function (checkedMap) {
+          state.parsedRows = res.rows;
+          state.owners = newOwners;
+          applyDiffDecisions(targetOwner, diffInfo, checkedMap);
+          var applied = diffInfo.diffs.filter(function (d) { return checkedMap[d.id]; }).length;
+          setStatus('已整理 ' + res.rows.length + ' 行，按选择覆盖 ' + applied + ' / ' + diffInfo.diffs.length + ' 处差异');
+        }, function () {
+          setStatus('已取消整理，保留当前数据');
+        });
+        return;
+      }
+    }
+
+    state.parsedRows = res.rows;
+    state.owners = newOwners;
+    chooseOwner(targetOwner);
+    setStatus('已整理 ' + res.rows.length + ' 行');
   });
 
   undoBtn.addEventListener('click', function () {
@@ -1443,7 +1851,8 @@
   });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    if (!confirmMask.hidden) closeConfirm(false);
+    if (!diffMask.hidden) closeDiff(false);
+    else if (!confirmMask.hidden) closeConfirm(false);
     else if (!mask.hidden) closeModal();
   });
 
