@@ -347,46 +347,50 @@
     font-size: 12px; font-weight: 400; color: #6b6b6b;
   }
 
-  .admin-layout { display: block; }
-  .admin-main { width: 100%; }
+  /* 管理面板：左-主-右三栏，侧栏宽度随可用空间自适应 */
+  body.admin-view main { max-width: none; padding-left: 12px; padding-right: 12px; }
+  .admin-layout { display: flex; align-items: flex-start; gap: 12px; }
+  .admin-main { flex: 1 1 auto; min-width: 0; max-width: 1180px; margin: 0 auto; order: 1; }
   .admin-side {
-    position: fixed; top: 36px; width: 240px; z-index: 20;
-    max-height: calc(100vh - 72px); overflow-y: auto; overscroll-behavior: contain;
+    flex: 0 0 clamp(108px, 13%, 240px); min-width: 0;
+    position: sticky; top: 16px;
+    max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain;
   }
-  .admin-side-left { left: 24px; }
-  .admin-side-right { right: 24px; }
+  .admin-side-left { order: 0; }
+  .admin-side-right { order: 2; }
   .side-card {
     background: #fff; border: 1px solid #e2e2e2; border-radius: 8px;
-    padding: 13px 14px 6px;
+    padding: 10px 10px 4px;
   }
   .side-title {
-    font-size: 13px; font-weight: 600; color: #1c1c1c;
-    padding-bottom: 9px; margin-bottom: 2px; border-bottom: 1px solid #ececec;
+    font-size: 12px; font-weight: 600; color: #1c1c1c;
+    padding-bottom: 8px; margin-bottom: 2px; border-bottom: 1px solid #ececec;
   }
   .side-item {
-    padding: 7px 0; font-size: 12px; color: #333;
+    padding: 6px 0; font-size: 12px; color: #333;
     border-bottom: 1px solid #f1f2f4;
   }
   .side-item:last-child { border-bottom: none; }
-  .side-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .side-name { color: #444; }
+  .side-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .side-name { color: #444; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .side-num {
     font-variant-numeric: tabular-nums; font-weight: 600; color: #2c5c8a;
-    background: #eef3f8; border-radius: 4px; padding: 1px 7px; min-width: 28px; text-align: center;
+    background: #eef3f8; border-radius: 4px; padding: 1px 6px; min-width: 24px; text-align: center;
+    flex: none;
   }
-  .side-bar { height: 3px; margin-top: 5px; background: #eef0f2; border-radius: 2px; overflow: hidden; }
+  .side-bar { height: 3px; margin-top: 4px; background: #eef0f2; border-radius: 2px; overflow: hidden; }
   .side-bar i { display: block; height: 100%; background: #7fa6cb; border-radius: 2px; }
   .admin-empty {
     background: #fff; border: 1px dashed #d0d0d0; border-radius: 8px;
     padding: 36px 20px; text-align: center; font-size: 13px; color: #8a8a8a;
   }
 
-  @media (max-width: 1760px) {
-    .admin-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 18px; }
+  @media (max-width: 760px) {
+    .admin-layout { flex-wrap: wrap; }
     .admin-main { flex: 1 1 100%; order: 1; }
     .admin-side {
       position: static; max-height: none; overflow: visible;
-      flex: 1 1 240px; order: 2;
+      flex: 1 1 45%; order: 2;
     }
   }
   @media (max-width: 900px) {
@@ -2649,6 +2653,7 @@
 
   function switchView(view) {
     state.view = view === 'admin' ? 'admin' : 'personal';
+    document.body.classList.toggle('admin-view', state.view === 'admin');
     var tabs = viewTabs.querySelectorAll('.view-tab');
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].classList.toggle('on', tabs[i].getAttribute('data-view') === state.view);
