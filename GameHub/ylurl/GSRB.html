@@ -280,16 +280,135 @@
   .diff-arrow { color: #999; margin: 0 5px; }
   .diff-val { word-break: break-all; }
 
+  /* ---------- 管理面板 ---------- */
+  .view-tabs {
+    display: flex; gap: 4px; margin: -6px 0 20px;
+    border-bottom: 1px solid #e2e2e2;
+  }
+  .view-tab {
+    font: inherit; font-size: 14px; font-weight: 500; cursor: pointer;
+    background: transparent; border: none; border-bottom: 2px solid transparent;
+    color: #777; padding: 9px 18px; margin-bottom: -1px;
+  }
+  .view-tab:hover { color: #1c1c1c; }
+  .view-tab.on { color: #1c1c1c; font-weight: 600; border-bottom-color: #1f1f1f; }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px; margin-bottom: 20px;
+  }
+  .stat {
+    background: #fff; border: 1px solid #e2e2e2; border-radius: 8px;
+    padding: 13px 15px;
+  }
+  .stat-label { font-size: 12px; color: #6b6b6b; margin-bottom: 4px; }
+  .stat-value { font-size: 22px; font-weight: 600; color: #1c1c1c; line-height: 1.25; }
+  .stat-value small { font-size: 12px; font-weight: 400; color: #8a8a8a; margin-left: 4px; }
+
+  .filters {
+    background: #fff; border: 1px solid #e2e2e2; border-radius: 8px;
+    padding: 12px 14px; margin-bottom: 18px;
+  }
+  .gs-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .chip {
+    font: inherit; font-size: 12px; cursor: pointer;
+    background: #fafafa; border: 1px solid #e0e0e0; border-radius: 999px;
+    padding: 5px 11px; color: #555;
+  }
+  .chip:hover { border-color: #999; color: #1c1c1c; }
+  .chip.on { background: #1f1f1f; border-color: #1f1f1f; color: #fff; }
+  .chip .cnt { opacity: .65; margin-left: 5px; }
+  .filter-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .filter-row select, .filter-row input[type="text"] {
+    font: inherit; font-size: 13px; color: #1c1c1c;
+    border: 1px solid #ddd; border-radius: 5px; padding: 6px 9px; background: #fff;
+    outline: none;
+  }
+  .filter-row select:focus, .filter-row input[type="text"]:focus { border-color: #999; }
+  .filter-row input[type="text"] { flex: 1; min-width: 180px; }
+  .toggle { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #555; cursor: pointer; }
+  .toggle input { cursor: pointer; }
+  .filter-count { font-size: 12px; color: #8a8a8a; margin-left: auto; white-space: nowrap; }
+
+  .group-meta {
+    font-size: 12px; font-weight: 400; color: #6b6b6b; margin-left: 12px;
+  }
+  .admin-overview-block, .admin-gs-block {
+    display: block; width: 100%; min-width: 100%; margin: 0 0 20px;
+  }
+  #adminTable > .admin-gs-block:last-child { margin-bottom: 0; }
+  .admin-gs-block .report-title {
+    justify-content: space-between; padding: 0 12px;
+  }
+  .admin-gs-name {
+    color: #2c5c8a; font-size: 15px; font-weight: 600;
+  }
+  .admin-gs-meta {
+    font-size: 12px; font-weight: 400; color: #6b6b6b;
+  }
+
+  .admin-layout { display: block; }
+  .admin-main { width: 100%; }
+  .admin-side {
+    position: fixed; top: 36px; width: 240px; z-index: 20;
+    max-height: calc(100vh - 72px); overflow-y: auto; overscroll-behavior: contain;
+  }
+  .admin-side-left { left: 24px; }
+  .admin-side-right { right: 24px; }
+  .side-card {
+    background: #fff; border: 1px solid #e2e2e2; border-radius: 8px;
+    padding: 13px 14px 6px;
+  }
+  .side-title {
+    font-size: 13px; font-weight: 600; color: #1c1c1c;
+    padding-bottom: 9px; margin-bottom: 2px; border-bottom: 1px solid #ececec;
+  }
+  .side-item {
+    padding: 7px 0; font-size: 12px; color: #333;
+    border-bottom: 1px solid #f1f2f4;
+  }
+  .side-item:last-child { border-bottom: none; }
+  .side-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .side-name { color: #444; }
+  .side-num {
+    font-variant-numeric: tabular-nums; font-weight: 600; color: #2c5c8a;
+    background: #eef3f8; border-radius: 4px; padding: 1px 7px; min-width: 28px; text-align: center;
+  }
+  .side-bar { height: 3px; margin-top: 5px; background: #eef0f2; border-radius: 2px; overflow: hidden; }
+  .side-bar i { display: block; height: 100%; background: #7fa6cb; border-radius: 2px; }
+  .admin-empty {
+    background: #fff; border: 1px dashed #d0d0d0; border-radius: 8px;
+    padding: 36px 20px; text-align: center; font-size: 13px; color: #8a8a8a;
+  }
+
+  @media (max-width: 1760px) {
+    .admin-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 18px; }
+    .admin-main { flex: 1 1 100%; order: 1; }
+    .admin-side {
+      position: static; max-height: none; overflow: visible;
+      flex: 1 1 240px; order: 2;
+    }
+  }
+  @media (max-width: 900px) {
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
   @media (max-width: 640px) {
     main { padding: 24px 12px 48px; }
     .toolbar { flex-direction: column; align-items: flex-start; }
     .panel { padding: 12px; }
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .filter-count { margin-left: 0; }
+    .group-meta { display: block; margin-left: 0; margin-top: 2px; }
   }
 </style>
 </head>
 <body>
 <main>
   <h1>GS 工作日报</h1>
+  <div class="view-tabs" id="viewTabs">
+    <button class="view-tab on" type="button" data-view="personal">个人日报</button>
+    <button class="view-tab" type="button" data-view="admin">管理面板</button>
+  </div>
 
   <section class="panel">
     <div class="row-between">
@@ -328,6 +447,54 @@
         </div>
         <table class="data-table" id="dataTable"></table>
       </div>
+    </div>
+  </section>
+
+  <section id="adminBlock" hidden>
+    <div class="admin-layout">
+      <div class="admin-main">
+        <div class="stats" id="statsBar"></div>
+        <div class="toolbar">
+          <div class="who">管理面板 · 在职 GS <span id="whoCount">11</span> 人 · <span id="adminDate"></span></div>
+          <div class="toolbar-actions"></div>
+        </div>
+        <div class="filters">
+          <div class="gs-chips" id="gsChips"></div>
+          <div class="filter-row">
+            <select id="gameFilter"><option value="">全部游戏</option></select>
+            <input id="searchInput" type="text" placeholder="搜索区服 / 玩家 / GS">
+            <label class="toggle"><input type="checkbox" id="todayOnly">只看今日</label>
+            <span class="filter-count" id="filterCount"></span>
+          </div>
+        </div>
+        <div class="report-wrapper" id="adminReportContainer">
+          <div class="report-container admin-overview-block">
+            <div class="report-title">GS工作日报 · 全员汇总</div>
+            <div class="info-row">
+              <div class="info-cell label">日期</div>
+              <div class="info-cell value" id="adminInfoDate"></div>
+              <div class="info-cell label">在带总数</div>
+              <div class="info-cell value" id="adminInfoTotal"></div>
+              <div class="info-cell label">覆盖 GS</div>
+              <div class="info-cell value" id="adminInfoOwners"></div>
+            </div>
+          </div>
+          <div id="adminTable"></div>
+        </div>
+        <div class="admin-empty" id="adminEmpty">粘贴登记表后点「整理」，即可一次查看全部在职 GS 的数据</div>
+      </div>
+      <aside class="admin-side admin-side-left">
+        <div class="side-card">
+          <div class="side-title">在带数量</div>
+          <div id="ownerCountRank"></div>
+        </div>
+      </aside>
+      <aside class="admin-side admin-side-right">
+        <div class="side-card">
+          <div class="side-title">今日聊天排行</div>
+          <div id="chatRank"></div>
+        </div>
+      </aside>
     </div>
   </section>
 </main>
@@ -397,6 +564,24 @@
   var diffNoneBtn = $('diffNoneBtn');
   var diffCancelBtn = $('diffCancelBtn');
   var diffOkBtn = $('diffOkBtn');
+  var viewTabs = $('viewTabs');
+  var adminBlock = $('adminBlock');
+  var statsBar = $('statsBar');
+  var gsChips = $('gsChips');
+  var gameFilter = $('gameFilter');
+  var searchInput = $('searchInput');
+  var todayOnly = $('todayOnly');
+  var filterCount = $('filterCount');
+  var adminTable = $('adminTable');
+  var adminEmpty = $('adminEmpty');
+  var adminDate = $('adminDate');
+  var whoCount = $('whoCount');
+  var adminReportContainer = $('adminReportContainer');
+  var adminInfoDate = $('adminInfoDate');
+  var adminInfoTotal = $('adminInfoTotal');
+  var adminInfoOwners = $('adminInfoOwners');
+  var chatRank = $('chatRank');
+  var ownerCountRank = $('ownerCountRank');
 
   // 允许显示的GS名单：增减人员直接修改这个数组即可（顺序即弹窗顺序）
   var OWNER_WHITELIST = [
@@ -419,6 +604,9 @@
 
   var HEAD = ['游戏', '区服', '玩家', '玩家付费', '玩家战力', 'GS', 'GS战力', '账号类型', '今日聊天', '进驻小结'];
   var FIELDS = ['game', 'server', 'player', 'pay', 'power', 'gs', 'gsPower', 'accountType', 'chatCount', 'summary'];
+  // 管理面板不显示「进驻小结」列，其余列与个人版完全一致
+  var ADMIN_HEAD = HEAD.slice(0, -1);
+  var ADMIN_FIELDS = FIELDS.slice(0, -1);
   var DATA_MIN_W = [110, 56, 110, 78, 78, 130, 78, 86, 78, 180];
   var DATA_MAX_W = [200, 100, 180, 120, 120, 200, 120, 140, 120, 300];
   var LINE_H = 16;
@@ -444,7 +632,14 @@
     focusTarget: null,
     history: [],
     initialSnapshot: null,
-    lastEdit: null
+    lastEdit: null,
+    view: 'personal',
+    adminRows: [],
+    adminIgnored: 0,
+    adminFilterOwner: '',
+    adminFilterGame: '',
+    adminKeyword: '',
+    adminTodayOnly: false
   };
 
   /* ---------- 工具 ---------- */
@@ -1836,6 +2031,11 @@
       return;
     }
 
+    if (state.view === 'admin') {
+      applyAdminParsed(res);
+      return;
+    }
+
     var newOwners = OWNER_WHITELIST.filter(function (o) {
       return res.owners.indexOf(o) >= 0;
     });
@@ -2024,7 +2224,14 @@
       lastEdit: state.lastEdit,
       status: statusEl.textContent,
       statusErr: String(statusEl.className || '').indexOf(' err') >= 0,
-      resultHidden: resultBlock.hidden
+      resultHidden: resultBlock.hidden,
+      view: state.view,
+      adminRows: state.adminRows,
+      adminIgnored: state.adminIgnored || 0,
+      adminFilterOwner: state.adminFilterOwner,
+      adminFilterGame: state.adminFilterGame,
+      adminKeyword: state.adminKeyword,
+      adminTodayOnly: state.adminTodayOnly
     };
   }
 
@@ -2040,15 +2247,23 @@
     state.history = data.history || [];
     state.initialSnapshot = data.initialSnapshot || null;
     state.lastEdit = data.lastEdit || null;
+    state.adminRows = data.adminRows || [];
+    state.adminIgnored = data.adminIgnored || 0;
+    state.adminFilterOwner = data.adminFilterOwner || '';
+    state.adminFilterGame = data.adminFilterGame || '';
+    state.adminKeyword = data.adminKeyword || '';
+    state.adminTodayOnly = !!data.adminTodayOnly;
+    searchInput.value = state.adminKeyword;
+    todayOnly.checked = state.adminTodayOnly;
     setStatus(data.status || '', data.statusErr);
     resultBlock.hidden = data.resultHidden !== false;
-    if (state.report) renderReport();
     updateHistoryButtons();
+    switchView(data.view === 'admin' ? 'admin' : 'personal');
   }
 
   // 跨天后即使不重新整理（iframe 切换恢复会话 / 页面跨过午夜），也按缓存日期重算标红
   function refreshStaleByDate() {
-    if (!state.report) return;
+    if (!state.report) { refreshAdminStaleByDate(); return; }
     var today = todayKey();
     var cache = readRowCache();
     var cacheDirty = false;
@@ -2084,7 +2299,454 @@
     if (cacheDirty) writeRowCache(cache);
     renderReport();
     saveSession();
+    refreshAdminStaleByDate();
   }
+
+  /* ---------- 管理面板（全员汇总） ---------- */
+
+  // 与个人版共用 gs_row_cache_v4 与四项记忆/次日标红规则，只取在职 11 人在带行
+  function buildAdminRows(sourceRows) {
+    var today = todayKey();
+    var cache = readRowCache();
+    var cacheDirty = false;
+    var out = [], ignored = 0;
+
+    sourceRows.forEach(function (r) {
+      var owner = String(r.owner || '').trim();
+      if (OWNER_WHITELIST.indexOf(owner) < 0 ||
+          String(r.status || '').indexOf('在带') < 0) {
+        ignored++;
+        return;
+      }
+      var gs = gsText(r);
+      var key = makeKey(owner, r.game, r.server, gs);
+      var entry = key ? (cache[key] || {}) : {};
+      if (key && !cache[key]) { cache[key] = entry; cacheDirty = true; }
+      var isHist = r.openDate !== today;
+      var row = {
+        game: r.game, server: r.server,
+        player: r.player || entry.player || '',
+        pay: entry.pay || '', power: entry.power || '',
+        gs: gs, gsPower: entry.gsPower || '',
+        accountType: r.accountType,
+        chatCount: entry.chatCount || '',
+        summary: entry.summary || '',
+        _stale: {}, _staleBase: {}, _key: key,
+        _owner: owner, _day: isHist ? 'hist' : 'today'
+      };
+
+      var pending = entry.pending || (entry.pending = {});
+      DAILY_FIELDS.forEach(function (f) {
+        var d = entry.dates && entry.dates[f];
+        if (row[f] && d && d < today) {
+          pending[f] = { value: row[f], date: d };
+          row._stale[f] = true;
+          row._staleBase[f] = row[f];
+          cacheDirty = true;
+        } else {
+          delete pending[f];
+        }
+      });
+
+      if (isHist && key) {
+        var changed = false;
+        MEM_FIELDS.forEach(function (f) {
+          if (row[f] && !entry[f]) { entry[f] = row[f]; changed = true; }
+        });
+        if (changed) {
+          entry.dates = entry.dates || {};
+          DAILY_FIELDS.forEach(function (f) {
+            if (row[f] && !entry.dates[f]) entry.dates[f] = today;
+          });
+          cache[key] = entry;
+          cacheDirty = true;
+        }
+      }
+      out.push(row);
+    });
+
+    out.sort(function (a, b) {
+      var oa = OWNER_WHITELIST.indexOf(a._owner), ob = OWNER_WHITELIST.indexOf(b._owner);
+      if (oa !== ob) return oa - ob;
+      if (a._day !== b._day) return a._day === 'today' ? -1 : 1;
+      return byServer(a, b);
+    });
+
+    if (cacheDirty) writeRowCache(cache);
+
+    var c2 = readRowCache(), pdirty = false;
+    out.forEach(function (row) {
+      var entry = row._key ? c2[row._key] : null;
+      if (entry && row.player && row.player !== entry.player) {
+        entry.player = row.player;
+        pdirty = true;
+      }
+    });
+    if (pdirty) writeRowCache(c2);
+    return { rows: out, ignored: ignored };
+  }
+
+  function refreshAdminStaleByDate() {
+    if (!state.adminRows.length) { renderAdmin(); return; }
+    var today = todayKey();
+    var cache = readRowCache();
+    var cacheDirty = false;
+    state.adminRows.forEach(function (row) {
+      var key = row._key || makeKey(row._owner, row.game, row.server, row.gs);
+      var entry = key ? cache[key] : null;
+      row._stale = row._stale || {};
+      row._staleBase = row._staleBase || {};
+      DAILY_FIELDS.forEach(function (f) {
+        var d = entry && entry.dates && entry.dates[f];
+        var p = entry && entry.pending ? entry.pending[f] : null;
+        if (row[f] && d && d < today) {
+          var base = p && p.value === row[f] ? p.value : row[f];
+          if (!entry.pending) entry.pending = {};
+          entry.pending[f] = { value: base, date: d };
+          row._stale[f] = true;
+          row._staleBase[f] = base;
+          cacheDirty = true;
+        } else {
+          delete row._stale[f];
+          delete row._staleBase[f];
+          if (entry && entry.pending && entry.pending[f]) {
+            delete entry.pending[f];
+            cacheDirty = true;
+          }
+        }
+      });
+    });
+    if (cacheDirty) writeRowCache(cache);
+    renderAdmin();
+    saveSession();
+  }
+
+  function renderAdminStats() {
+    var todayCnt = 0, histCnt = 0, chatSum = 0;
+    state.adminRows.forEach(function (r) {
+      if (r._day === 'today') todayCnt++; else histCnt++;
+      var c = parseInt(r.chatCount, 10);
+      if (!isNaN(c)) chatSum += c;
+    });
+    var items = [
+      ['在职 GS', OWNER_WHITELIST.length, '人'],
+      ['在带总数', state.adminRows.length, '个'],
+      ['今日进驻', todayCnt, '个'],
+      ['老服号', histCnt, '个'],
+      ['今日聊天合计', chatSum, '条']
+    ];
+    statsBar.innerHTML = items.map(function (it) {
+      return '<div class="stat"><div class="stat-label">' + it[0] + '</div>' +
+        '<div class="stat-value">' + it[1] + '<small>' + it[2] + '</small></div></div>';
+    }).join('');
+    adminDate.textContent = todaySlash();
+    whoCount.textContent = String(OWNER_WHITELIST.length);
+    adminInfoDate.textContent = todaySlash();
+    adminInfoTotal.textContent = String(state.adminRows.length);
+    var covered = {};
+    state.adminRows.forEach(function (r) { covered[r._owner] = true; });
+    adminInfoOwners.textContent = Object.keys(covered).length + ' / ' + OWNER_WHITELIST.length;
+  }
+
+  // 右侧栏：今日聊天排行与在带数量（左名字、右数值，附占比条）
+  function renderAdminSide() {
+    var chatByOwner = {}, countByOwner = {};
+    OWNER_WHITELIST.forEach(function (o) { chatByOwner[o] = 0; countByOwner[o] = 0; });
+    state.adminRows.forEach(function (r) {
+      if (countByOwner[r._owner] == null) return;
+      countByOwner[r._owner]++;
+      var c = parseInt(r.chatCount, 10);
+      if (!isNaN(c)) chatByOwner[r._owner] += c;
+    });
+
+    var rankChat = OWNER_WHITELIST.map(function (o, i) {
+      return { name: o, val: chatByOwner[o], idx: i };
+    }).sort(function (a, b) { return b.val - a.val || a.idx - b.idx; });
+    var rankCount = OWNER_WHITELIST.map(function (o, i) {
+      return { name: o, val: countByOwner[o], idx: i };
+    }).sort(function (a, b) { return b.val - a.val || a.idx - b.idx; });
+
+    function sideHtml(list) {
+      var max = 1;
+      list.forEach(function (it) { if (it.val > max) max = it.val; });
+      return list.map(function (it) {
+        var pct = Math.round(it.val / max * 100);
+        return '<div class="side-item"><div class="side-row"><span class="side-name">' +
+          esc(it.name) + '</span><span class="side-num">' + it.val +
+          '</span></div><div class="side-bar"><i style="width:' + pct + '%"></i></div></div>';
+      }).join('');
+    }
+    chatRank.innerHTML = sideHtml(rankChat);
+    ownerCountRank.innerHTML = sideHtml(rankCount);
+  }
+
+  function renderAdminChips() {
+    var cnt = {};
+    state.adminRows.forEach(function (r) { cnt[r._owner] = (cnt[r._owner] || 0) + 1; });
+    var html = '<button class="chip' + (state.adminFilterOwner === '' ? ' on' : '') +
+      '" data-owner="">全部<span class="cnt">' + state.adminRows.length + '</span></button>';
+    OWNER_WHITELIST.forEach(function (o) {
+      html += '<button class="chip' + (state.adminFilterOwner === o ? ' on' : '') +
+        '" data-owner="' + esc(o) + '">' + esc(o) +
+        '<span class="cnt">' + (cnt[o] || 0) + '</span></button>';
+    });
+    gsChips.innerHTML = html;
+
+    var games = [];
+    state.adminRows.forEach(function (r) {
+      if (r.game && games.indexOf(r.game) < 0) games.push(r.game);
+    });
+    gameFilter.innerHTML = '<option value="">全部游戏</option>' + games.map(function (g) {
+      return '<option value="' + esc(g) + '">' + esc(g) + '</option>';
+    }).join('');
+    gameFilter.value = games.indexOf(state.adminFilterGame) >= 0 ? state.adminFilterGame : '';
+    state.adminFilterGame = gameFilter.value;
+  }
+
+  function matchAdminFilter(row) {
+    if (state.adminFilterOwner && row._owner !== state.adminFilterOwner) return false;
+    if (state.adminFilterGame && row.game !== state.adminFilterGame) return false;
+    if (state.adminTodayOnly && row._day !== 'today') return false;
+    if (state.adminKeyword) {
+      var k = state.adminKeyword.toLowerCase();
+      var hay = [row.game, row.server, row.player, row.gs, row.accountType, row._owner]
+        .join(' ').toLowerCase();
+      if (hay.indexOf(k) < 0) return false;
+    }
+    return true;
+  }
+
+  function syncAdminRowReadonly(idx, row) {
+    var el = adminTable.querySelector(
+      'tr[data-index="' + idx + '"] [data-field="chatCount"]'
+    );
+    if (!el) return;
+    if (isAutoChatRow(row)) {
+      el.classList.add('readonly');
+      el.removeAttribute('contenteditable');
+    } else {
+      el.classList.remove('readonly');
+      el.setAttribute('contenteditable', 'true');
+    }
+  }
+
+  function syncAdminRowStaleClass(idx, row) {
+    DAILY_FIELDS.forEach(function (f) {
+      var el = adminTable.querySelector(
+        'tr[data-index="' + idx + '"] [data-field="' + f + '"]'
+      );
+      if (!el) return;
+      if (row._stale && row._stale[f]) el.classList.add('stale');
+      else el.classList.remove('stale');
+    });
+  }
+
+  function adminHeadRow() {
+    var s = '<tr class="head-row">';
+    ADMIN_HEAD.forEach(function (h) { s += '<td><div class="cell-inner">' + h + '</div></td>'; });
+    return s + '</tr>';
+  }
+
+  function adminSubRow(title) {
+    return '<tr class="group-row"><td colspan="' + ADMIN_HEAD.length +
+      '"><div class="group-bar"><span class="group-title">' + title + '</span></div></td></tr>';
+  }
+
+  function adminDataRow(row, idx) {
+    var s = '<tr class="data-row" data-index="' + idx + '">';
+    ADMIN_FIELDS.forEach(function (f) {
+      var readonly = (f === 'chatCount' && isAutoChatRow(row));
+      var cls = 'cell-inner' + (row._stale && row._stale[f] ? ' stale' : '') +
+        (readonly ? ' readonly' : '');
+      var shown = displayField(f, row[f]);
+      var tip = (shown && String(row[f] || '') !== String(shown))
+        ? ' title="原值：' + esc(row[f]) + '"' : '';
+      s += '<td' + ((f === 'player' || f === 'gs') ? ' class="chat-cell"' : '') +
+        '><div class="' + cls + '"' + (readonly ? '' : ' contenteditable="true"') +
+        ' data-field="' + f + '"' + tip + '>' + esc(shown || '') + '</div></td>';
+    });
+    return s + '</tr>';
+  }
+
+  function renderAdmin() {
+    renderAdminStats();
+    renderAdminSide();
+    renderAdminChips();
+    adminTable.innerHTML = '';
+    if (!state.adminRows.length) {
+      adminReportContainer.hidden = true;
+      adminEmpty.hidden = false;
+      filterCount.textContent = '';
+      return;
+    }
+    adminEmpty.hidden = true;
+
+    var visible = state.adminRows
+      .map(function (row, idx) { return { row: row, idx: idx }; })
+      .filter(function (it) { return matchAdminFilter(it.row); });
+    filterCount.textContent = '显示 ' + visible.length + ' / ' + state.adminRows.length + ' 个';
+    if (!visible.length) {
+      adminReportContainer.hidden = false;
+      adminTable.innerHTML = '<div class="admin-empty">当前筛选条件下没有数据</div>';
+      return;
+    }
+
+    var html = '';
+    OWNER_WHITELIST.forEach(function (owner) {
+      var group = visible.filter(function (it) { return it.row._owner === owner; });
+      if (!group.length) return;
+      var todayGroup = group.filter(function (it) { return it.row._day === 'today'; });
+      var histGroup = group.filter(function (it) { return it.row._day === 'hist'; });
+      var chatSum = 0;
+      group.forEach(function (it) {
+        var c = parseInt(it.row.chatCount, 10);
+        if (!isNaN(c)) chatSum += c;
+      });
+
+      html += '<div class="report-container admin-gs-block">' +
+        '<div class="report-title"><span class="admin-gs-name">' + esc(owner) + '</span>' +
+        '<span class="admin-gs-meta">在带 ' + group.length + ' · 今日 ' + todayGroup.length +
+        ' · 老服号 ' + histGroup.length + ' · 今日聊天 ' + chatSum + ' 条</span></div>' +
+        '<table class="data-table">' + adminHeadRow();
+      if (todayGroup.length) {
+        html += adminSubRow('今日进驻');
+        todayGroup.forEach(function (it) { html += adminDataRow(it.row, it.idx); });
+      }
+      if (histGroup.length) {
+        html += adminSubRow('老服号');
+        histGroup.forEach(function (it) { html += adminDataRow(it.row, it.idx); });
+      }
+      html += '</table></div>';
+    });
+    adminReportContainer.hidden = false;
+    adminTable.innerHTML = html;
+
+    var dRows = adminTable.querySelectorAll('tr.data-row');
+    for (var i = 0; i < dRows.length; i++) {
+      var idx = parseInt(dRows[i].getAttribute('data-index'), 10);
+      syncRowChatButtons(dRows[i]);
+      syncAdminRowReadonly(idx, state.adminRows[idx]);
+    }
+  }
+
+  function applyAdminParsed(res) {
+    var built = buildAdminRows(res.rows);
+    state.adminRows = built.rows;
+    state.adminIgnored = built.ignored;
+    state.adminFilterOwner = '';
+    state.adminFilterGame = '';
+    state.adminKeyword = '';
+    state.adminTodayOnly = false;
+    searchInput.value = '';
+    todayOnly.checked = false;
+    var suffix = state.adminIgnored ? '，已忽略名单外/非在带 ' + state.adminIgnored + ' 行' : '';
+    setStatus(state.adminRows.length
+      ? '已整理 ' + state.adminRows.length + ' 个（全员汇总）' + suffix
+      : '登记表中没有名单内在带的 GS' + suffix, !state.adminRows.length);
+    refreshAdminStaleByDate();
+    switchView('admin');
+  }
+
+  function switchView(view) {
+    state.view = view === 'admin' ? 'admin' : 'personal';
+    var tabs = viewTabs.querySelectorAll('.view-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].classList.toggle('on', tabs[i].getAttribute('data-view') === state.view);
+    }
+    if (state.view === 'personal') {
+      if (state.report) renderReport();
+      else resultBlock.hidden = true;
+      adminBlock.hidden = true;
+    } else {
+      resultBlock.hidden = true;
+      adminBlock.hidden = false;
+      renderAdmin();
+    }
+    saveSession();
+  }
+
+  viewTabs.addEventListener('click', function (e) {
+    var tab = e.target.closest('.view-tab');
+    if (!tab) return;
+    switchView(tab.getAttribute('data-view'));
+  });
+
+  gsChips.addEventListener('click', function (e) {
+    var chip = e.target.closest('.chip');
+    if (!chip) return;
+    state.adminFilterOwner = chip.getAttribute('data-owner') || '';
+    renderAdmin();
+    saveSession();
+  });
+
+  gameFilter.addEventListener('change', function () {
+    state.adminFilterGame = gameFilter.value;
+    renderAdmin();
+    saveSession();
+  });
+
+  searchInput.addEventListener('input', function () {
+    state.adminKeyword = searchInput.value.trim();
+    renderAdmin();
+    saveSession();
+  });
+
+  todayOnly.addEventListener('change', function () {
+    state.adminTodayOnly = todayOnly.checked;
+    renderAdmin();
+    saveSession();
+  });
+
+  adminTable.addEventListener('input', function (e) {
+    var inner = e.target.closest('[data-field]');
+    if (!inner) return;
+    var tr = inner.closest('tr[data-index]');
+    if (!tr) return;
+    var idx = parseInt(tr.getAttribute('data-index'), 10);
+    var row = state.adminRows[idx];
+    if (!row) return;
+    var field = inner.getAttribute('data-field');
+    if (field === 'chatCount' && e.isTrusted && isAutoChatRow(row)) return;
+
+    row[field] = inner.textContent;
+    saveRowFields(row._owner, row.game, row.server, row.gs, row);
+    if ((field === 'power' || field === 'gsPower') && document.activeElement !== inner) {
+      var fmtPower = displayField(field, row[field]);
+      if (inner.textContent !== fmtPower) inner.textContent = fmtPower;
+    }
+    syncAdminRowStaleClass(idx, row);
+    syncAdminRowReadonly(idx, row);
+    syncRowChatButtons(tr);
+    renderAdminStats();
+    renderAdminSide();
+  });
+
+  adminTable.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && e.target.closest('[contenteditable="true"]')) e.preventDefault();
+  });
+
+  adminTable.addEventListener('paste', function (e) {
+    var inner = e.target.closest('[contenteditable="true"]');
+    if (!inner) return;
+    e.preventDefault();
+    var text = (e.clipboardData || window.clipboardData).getData('text/plain')
+      .replace(/\r?\n/g, ' ');
+    document.execCommand('insertText', false, text);
+    inner.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  adminTable.addEventListener('click', function (e) {
+    var chatBtn = e.target.closest('.chat-btn');
+    if (chatBtn) {
+      var cTr = chatBtn.closest('tr[data-index]');
+      var cIdx = cTr ? parseInt(cTr.getAttribute('data-index'), 10) : -1;
+      var cRow = state.adminRows[cIdx];
+      var cId = chatBtn.getAttribute('data-chat-id') ||
+        extractRoleId(rowFieldText(cTr, 'gs'));
+      var cUrl = chatJumpUrl(cRow ? cRow.game : rowFieldText(cTr, 'game'), cId);
+      if (cUrl) window.open(cUrl, '_blank', 'noopener');
+    }
+  });
 
   var isReload = false;
   try {
