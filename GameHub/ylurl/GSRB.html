@@ -730,6 +730,8 @@
 
   // 与「聊天速查」一致的角色聊天后台地址；日期默认当日
   var CHAT_URL_TPL = 'http://cpmanage.apyxkhuv.mumuyouxi.com/gm/chat/chat_list?zone_id=qlh&server_id=0&plat_id=&coss_server=&end_date={date}&role_id={id}&user_id=&role_name=&role_level=&role_level1=&ip_addr=&chat_msg=';
+  // 逍遥蜀山 Vue 后台聊天页；rbtc_role_id 由扩展打开后自动填入搜索
+  var XY_CHAT_URL_TPL = 'https://cn-admin-center-qr03.binghuodao.cn/#/gm/player/chat?rbtc_role_id={id}';
 
   function extractRoleId(text) {
     var s = String(text == null ? '' : text).trim();
@@ -738,8 +740,17 @@
     return m ? m[1] : '';
   }
 
+  function isXyGame(game) {
+    var s = String(game || '');
+    return s.indexOf('逍遥') >= 0 && s.indexOf('蜀山') >= 0;
+  }
+
   function chatJumpUrl(game, id) {
-    if (!id || String(game || '').indexOf('大道') < 0) return '';
+    if (!id) return '';
+    if (isXyGame(game)) {
+      return XY_CHAT_URL_TPL.replace('{id}', encodeURIComponent(id));
+    }
+    if (String(game || '').indexOf('大道') < 0) return '';
     return CHAT_URL_TPL.replace('{date}', encodeURIComponent(todayKey()))
       .replace('{id}', encodeURIComponent(id));
   }
@@ -1229,9 +1240,10 @@
 
   /* ---------- 渲染页面表格 ---------- */
 
-  // 与 RBTC 扩展一致：游戏名含「大道」且 GS 列为「角色名-ID」时才自动查询今日聊天
+  // 与 RBTC 扩展一致：游戏名含「大道」或「逍遥蜀山」且 GS 列为「角色名-ID」时才自动查询今日聊天
   function isAutoChatRow(row) {
-    return String((row && row.game) || '').indexOf('大道') >= 0 &&
+    var g = String((row && row.game) || '');
+    return (g.indexOf('大道') >= 0 || isXyGame(g)) &&
       /-\d+\s*$/.test(String((row && row.gs) || '').trim());
   }
 
