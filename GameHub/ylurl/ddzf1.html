@@ -221,7 +221,7 @@
   <div class="workspace">
     <section class="panel list-panel" aria-label="道具列表">
       <div class="filters">
-        <div class="search"><input id="search" type="search" placeholder="搜索道具名称或系统" autocomplete="off"></div>
+        <div class="search"><input id="search" type="search" placeholder="搜索道具名称、系统或描述" autocomplete="off"></div>
         <select id="sort" aria-label="排序方式">
           <option value="default">默认</option>
           <option value="asc">积分从低到高</option>
@@ -250,6 +250,7 @@
           <div class="copy-menu" id="copy-menu" hidden>
             <button type="button" data-mode="points">带积分复制</button>
             <button type="button" data-mode="plain">纯道具列表</button>
+            <button type="button" data-mode="plain-desc">纯道具+描述</button>
           </div>
         </div>
       </div>
@@ -914,6 +915,14 @@
         lines.push("合计 " + group(used()) + " 分，剩余 " + group(exact(budget() - used())) + " 分");
         text = lines.join("\n");
         message = "带积分清单已复制";
+      } else if (btn.dataset.mode === "plain-desc") {
+        var out = [];
+        picked.forEach(function (p) {
+          out.push("· " + p.it.system + "：" + p.it.name + (p.qty > 1 ? " ×" + p.qty : ""));
+          if (p.it.desc) out.push("（" + p.it.desc + "）");
+        });
+        text = out.join("\n");
+        message = "道具+描述列表已复制";
       } else {
         text = picked.map(function (p) {
           return "· " + p.it.system + "：" + p.it.name + (p.qty > 1 ? " ×" + p.qty : "");
