@@ -338,13 +338,17 @@
   }
   #adminTable > .admin-gs-block:last-child { margin-bottom: 0; }
   .admin-gs-block .report-title {
+    height: 34px;
     justify-content: space-between; padding: 0 12px;
+    background: #f2f6fa;
+    border-bottom: 1px solid #d7e2ec;
+    box-shadow: inset 3px 0 0 #7fa6cb;
   }
   .admin-gs-name {
-    color: #2c5c8a; font-size: 15px; font-weight: 600;
+    color: #23517d; font-size: 15px; font-weight: 600;
   }
   .admin-gs-meta {
-    font-size: 12px; font-weight: 400; color: #6b6b6b;
+    font-size: 12px; font-weight: 400; color: #6c7c8c;
   }
 
   /* 管理面板：左-主-右三栏，侧栏宽度随可用空间自适应 */
@@ -378,8 +382,15 @@
     background: #eef3f8; border-radius: 4px; padding: 1px 6px; min-width: 24px; text-align: center;
     flex: none;
   }
-  .side-bar { height: 3px; margin-top: 4px; background: #eef0f2; border-radius: 2px; overflow: hidden; }
-  .side-bar i { display: block; height: 100%; background: #7fa6cb; border-radius: 2px; }
+  .side-games {
+    display: flex; flex-wrap: wrap; gap: 2px 10px;
+    margin-top: 3px; font-size: 11px; line-height: 1.4;
+  }
+  .side-game { white-space: nowrap; font-weight: 500; }
+  .side-bar { display: flex; height: 3px; margin-top: 4px; background: #eef0f2; border-radius: 2px; overflow: hidden; }
+  .side-bar i { display: block; height: 100%; flex: none; background: #7fa6cb; }
+  .side-bar i:first-child { border-radius: 2px 0 0 2px; }
+  .side-bar i:last-child { border-radius: 0 2px 2px 0; }
   .admin-empty {
     background: #fff; border: 1px dashed #d0d0d0; border-radius: 8px;
     padding: 36px 20px; text-align: center; font-size: 13px; color: #8a8a8a;
@@ -2013,6 +2024,19 @@
     diffMask.hidden = false;
   }
 
+  // 扩展自动查询回填时复用同款差异逐项覆盖弹窗（content script 隔离世界经 CustomEvent 通信）
+  document.addEventListener('gs-ext-diff-request', function (e) {
+    var diffs = (e.detail && e.detail.diffs) || [];
+    if (!diffs.length) return;
+    openDiff({ diffs: diffs }, function (checkedMap) {
+      document.dispatchEvent(new CustomEvent('gs-ext-diff-result', {
+        detail: { ok: true, checkedMap: checkedMap }
+      }));
+    }, function () {
+      document.dispatchEvent(new CustomEvent('gs-ext-diff-result', { detail: { ok: false } }));
+    });
+  });
+
   diffAllBtn.addEventListener('click', function () { setAllDiffChecked(true); });
   diffNoneBtn.addEventListener('click', function () { setAllDiffChecked(false); });
   diffCancelBtn.addEventListener('click', function () { closeDiff(false); });
@@ -2464,15 +2488,71 @@
     adminInfoOwners.textContent = Object.keys(covered).length + ' / ' + OWNER_WHITELIST.length;
   }
 
-  // 右侧栏：今日聊天排行与在带数量（左名字、右数值，附占比条）
+  // 侧栏在带数量与今日聊天排行：保留原排行结构，每个 GS 行内按游戏细分（游戏名与分段条同色系区分）
+  // 色相分散的配色表：新增游戏只需在 SIDE_GAME_RULES 加一行指定色位；
+  // 未登记的游戏按名称哈希自动分配一个尚未被占用的色位，保证颜色稳定且互不撞色。
+  var SIDE_GAME_PALETTE = [
+    { text: '#2b68a6', bar: '#5b9bd5' }, // 0 蓝   · 大道争锋
+    { text: '#b5651d', bar: '#e5a15c' }, // 1 橙   · 逍遥蜀山
+    { text: '#7b4fa3', bar: '#b28ed1' }, // 2 紫
+    { text: '#127d6b', bar: '#4eb8a3' }, // 3 青绿
+    { text: '#b0456c', bar: '#dd85a1' }, // 4 玫红
+    { text: '#6f7f24', bar: '#a8bd5b' }, // 5 橄榄
+    { text: '#3a6b7c', bar: '#7fb0c2' }, // 6 青蓝
+    { text: '#8b5a42', bar: '#c9987e' }  // 7 棕
+  ];
+  var SIDE_GAME_RULES = [
+    { match: '大道', idx: 0 },
+    { match: '逍遥', idx: 1 }
+  ];
+  var sideGameColorCache = {};
+  var sideGameUsedIdx = {};
+  SIDE_GAME_RULES.forEach(function (r) { sideGameUsedIdx[r.idx] = true; });
+  function sideGameStyle(g) {
+    var s = String(g || '').trim();
+    for (var r = 0; r < SIDE_GAME_RULES.length; r++) {
+      if (s.indexOf(SIDE_GAME_RULES[r].match) >= 0) {
+        return SIDE_GAME_PALETTE[SIDE_GAME_RULES[r].idx];
+      }
+    }
+    if (sideGameColorCache[s] != null) return SIDE_GAME_PALETTE[sideGameColorCache[s]];
+    var h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    var n = SIDE_GAME_PALETTE.length;
+    var start = h % n;
+    for (var k = 0; k < n; k++) {
+      var idx = (start + k) % n;
+      if (!sideGameUsedIdx[idx]) {
+        sideGameUsedIdx[idx] = true;
+        sideGameColorCache[s] = idx;
+        return SIDE_GAME_PALETTE[idx];
+      }
+    }
+    sideGameColorCache[s] = start;
+    return SIDE_GAME_PALETTE[start];
+  }
+  function sideGameShort(g) {
+    var s = String(g || '').trim();
+    if (s.indexOf('大道') >= 0) return '大道';
+    if (s.indexOf('逍遥') >= 0) return '逍遥';
+    return s.length > 4 ? s.slice(0, 4) : s;
+  }
   function renderAdminSide() {
-    var chatByOwner = {}, countByOwner = {};
-    OWNER_WHITELIST.forEach(function (o) { chatByOwner[o] = 0; countByOwner[o] = 0; });
+    var chatByOwner = {}, countByOwner = {}, chatGames = {}, countGames = {};
+    OWNER_WHITELIST.forEach(function (o) {
+      chatByOwner[o] = 0; countByOwner[o] = 0;
+      chatGames[o] = {}; countGames[o] = {};
+    });
     state.adminRows.forEach(function (r) {
       if (countByOwner[r._owner] == null) return;
+      var game = String(r.game || '').trim() || '未填';
       countByOwner[r._owner]++;
+      countGames[r._owner][game] = (countGames[r._owner][game] || 0) + 1;
       var c = parseInt(r.chatCount, 10);
-      if (!isNaN(c)) chatByOwner[r._owner] += c;
+      if (!isNaN(c)) {
+        chatByOwner[r._owner] += c;
+        chatGames[r._owner][game] = (chatGames[r._owner][game] || 0) + c;
+      }
     });
 
     var rankChat = OWNER_WHITELIST.map(function (o, i) {
@@ -2482,18 +2562,33 @@
       return { name: o, val: countByOwner[o], idx: i };
     }).sort(function (a, b) { return b.val - a.val || a.idx - b.idx; });
 
-    function sideHtml(list) {
+    function gameParts(byGame) {
+      return Object.keys(byGame).map(function (g) {
+        return { game: g, short: sideGameShort(g), style: sideGameStyle(g), val: byGame[g] };
+      }).sort(function (a, b) { return b.val - a.val; });
+    }
+    function sideHtml(list, gamesMap) {
       var max = 1;
       list.forEach(function (it) { if (it.val > max) max = it.val; });
       return list.map(function (it) {
+        var parts = gameParts(gamesMap[it.name]);
         var pct = Math.round(it.val / max * 100);
+        var segs = parts.map(function (p) {
+          var w = it.val > 0 ? (p.val / it.val * pct) : 0;
+          return '<i style="width:' + w.toFixed(2) + '%;background:' + p.style.bar + '"></i>';
+        }).join('');
+        var labels = parts.map(function (p) {
+          return '<span class="side-game" style="color:' + p.style.text + '" title="' + esc(p.game) + ' ' + p.val +
+            '">' + esc(p.short) + ' ' + p.val + '</span>';
+        }).join('');
         return '<div class="side-item"><div class="side-row"><span class="side-name">' +
           esc(it.name) + '</span><span class="side-num">' + it.val +
-          '</span></div><div class="side-bar"><i style="width:' + pct + '%"></i></div></div>';
+          '</span></div>' + (labels ? '<div class="side-games">' + labels + '</div>' : '') +
+          '<div class="side-bar">' + segs + '</div></div>';
       }).join('');
     }
-    chatRank.innerHTML = sideHtml(rankChat);
-    ownerCountRank.innerHTML = sideHtml(rankCount);
+    chatRank.innerHTML = sideHtml(rankChat, chatGames);
+    ownerCountRank.innerHTML = sideHtml(rankCount, countGames);
   }
 
   function renderAdminChips() {
