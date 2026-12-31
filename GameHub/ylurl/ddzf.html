@@ -2504,6 +2504,347 @@
     const DAILY_RECHARGE_AMOUNTS = [5, 10, 30, 60, 98, 128, 198, 300, 500, 1000, 2000, 3000, 5000, 10000];
     const DAILY_RECHARGE_DAYS = [1, 2, 3, 4, 5, 6, 7, 8, 'other'];
 
+    // ===== 团购方案（独立命名空间：不与 ITEM_LIBRARY / DAILY_RECHARGE_CONFIG 互通）=====
+    // 6 天为大分类（开区第二天 ~ 开区第七天），每一天按单日累充(实付-元)分档；
+    // id 为空表示该道具为「用户自选项」，后续单独补 ID，不会自动加入已选列表。
+    const GROUP_BUY_CONFIG = [
+        {
+            day: 2, label: '第2天', title: '开区第二天团购方案',
+            amounts: [
+                { amount: 500, items: [
+                    { name: '仙玉50w', id: '23006', count: 50 },
+                    { name: '金色仙王任选', id: '', count: 1 },
+                    { name: '金色仙器任选', id: '', count: 1 },
+                    { name: '粉色仙石', id: '26191', count: 2 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 10 },
+                    { name: '大仙力丹', id: '39159', count: 5 }
+                ] },
+                { amount: 1000, items: [
+                    { name: '仙玉100w', id: '23006', count: 100 },
+                    { name: '定制光武-天狼啸月', id: '', count: 1 },
+                    { name: '镇妖令', id: '22753', count: 2 },
+                    { name: '金色仙石', id: '26193', count: 1 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 20 },
+                    { name: '大仙力丹', id: '39159', count: 7 }
+                ] },
+                { amount: 2000, items: [
+                    { name: '仙玉200w', id: '23006', count: 200 },
+                    { name: '帝藏：摸金校尉', id: '37061', count: 1 },
+                    { name: '镇妖令', id: '22753', count: 3 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 30 },
+                    { name: '大仙力丹', id: '39159', count: 9 },
+                    { name: '金色仙石', id: '26193', count: 2 }
+                ] },
+                { amount: 3000, items: [
+                    { name: '仙玉300w', id: '23006', count: 300 },
+                    { name: '幻彩仙王任选', id: '', count: 1 },
+                    { name: '幻彩仙器任选', id: '', count: 1 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 50 },
+                    { name: '大仙力丹', id: '39159', count: 12 },
+                    { name: '幻色仙石', id: '26194', count: 1 }
+                ] },
+                { amount: 5000, items: [
+                    { name: '仙玉500w', id: '23006', count: 500 },
+                    { name: '古经-太平要术', id: '58266', count: 1 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 80 },
+                    { name: '大仙力丹', id: '39159', count: 15 },
+                    { name: '幻色仙石', id: '26194', count: 2 }
+                ] },
+                { amount: 10000, items: [
+                    { name: '仙玉1000w', id: '23006', count: 1000 },
+                    { name: '幻彩仙王任选', id: '', count: 3 },
+                    { name: '幻彩仙器任选', id: '', count: 3 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 100 },
+                    { name: '暗金仙石', id: '26195', count: 2 }
+                ] }
+            ]
+        },
+        {
+            day: 3, label: '第3天', title: '开区第三天团购方案',
+            amounts: [
+                { amount: 500, items: [
+                    { name: '仙玉50w', id: '23006', count: 50 },
+                    { name: '金色仙王任选', id: '', count: 1 },
+                    { name: '金色仙器任选', id: '', count: 1 },
+                    { name: '玄麟精魄', id: '26367', count: 5 },
+                    { name: '坐骑祝福卡', id: '26345', count: 5 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 5 }
+                ] },
+                { amount: 1000, items: [
+                    { name: '仙玉100w', id: '23006', count: 100 },
+                    { name: '定制坐骑-九尾天狐', id: '', count: 1 },
+                    { name: '镇妖令', id: '22753', count: 2 },
+                    { name: '玄麟精魄', id: '26367', count: 10 },
+                    { name: '坐骑祝福卡', id: '26345', count: 10 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 10 }
+                ] },
+                { amount: 2000, items: [
+                    { name: '仙玉200w', id: '23006', count: 200 },
+                    { name: '界域：天帝镇魔', id: '28975', count: 1 },
+                    { name: '玄麟精魄', id: '26367', count: 20 },
+                    { name: '坐骑祝福卡', id: '26345', count: 20 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 20 },
+                    { name: '金色仙石', id: '26193', count: 2 }
+                ] },
+                { amount: 3000, items: [
+                    { name: '仙玉300w', id: '23006', count: 300 },
+                    { name: '幻彩仙王任选', id: '', count: 1 },
+                    { name: '幻彩仙器任选', id: '', count: 1 },
+                    { name: '玄麟精魄', id: '26367', count: 30 },
+                    { name: '坐骑祝福卡', id: '26345', count: 30 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 30 },
+                    { name: '幻色仙石', id: '26194', count: 1 }
+                ] },
+                { amount: 5000, items: [
+                    { name: '仙玉500w', id: '23006', count: 500 },
+                    { name: '界域-足球宝贝1', id: '39724', count: 1 },
+                    { name: '界域-足球宝贝2', id: '39725', count: 1 },
+                    { name: '界域-足球宝贝3', id: '39726', count: 1 },
+                    { name: '界域-足球宝贝4', id: '39727', count: 1 },
+                    { name: '界域-足球宝贝5', id: '39728', count: 1 },
+                    { name: '玄麟精魄', id: '26367', count: 50 },
+                    { name: '坐骑祝福卡', id: '26345', count: 50 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 50 },
+                    { name: '幻色仙石', id: '26194', count: 2 }
+                ] },
+                { amount: 10000, items: [
+                    { name: '仙玉1000w', id: '23006', count: 1000 },
+                    { name: '幻彩仙王任选', id: '', count: 3 },
+                    { name: '幻彩仙器任选', id: '', count: 3 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 100 },
+                    { name: '暗金仙石', id: '26195', count: 2 }
+                ] }
+            ]
+        },
+        {
+            day: 4, label: '第4天', title: '开区第四天团购方案',
+            amounts: [
+                { amount: 500, items: [
+                    { name: '仙玉50w', id: '23006', count: 50 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 5 },
+                    { name: '金色仙王任选', id: '', count: 1 },
+                    { name: '金色仙器任选', id: '', count: 1 },
+                    { name: '灵宠飞升丹', id: '26380', count: 5 },
+                    { name: '灵宠祝福卡', id: '26377', count: 5 }
+                ] },
+                { amount: 1000, items: [
+                    { name: '仙玉100w', id: '23006', count: 100 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 10 },
+                    { name: '定制宠物-超能天使', id: '', count: 1 },
+                    { name: '灵宠飞升丹', id: '26380', count: 10 },
+                    { name: '灵宠祝福卡', id: '26377', count: 10 },
+                    { name: '金色仙石', id: '26193', count: 1 }
+                ] },
+                { amount: 2000, items: [
+                    { name: '仙玉200w', id: '23006', count: 200 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 20 },
+                    { name: '古经：幽魄旋舞咒', id: '28964', count: 1 },
+                    { name: '灵宠飞升丹', id: '26380', count: 20 },
+                    { name: '灵宠祝福卡', id: '26377', count: 20 },
+                    { name: '金色仙石', id: '26193', count: 2 }
+                ] },
+                { amount: 3000, items: [
+                    { name: '仙玉300w', id: '23006', count: 300 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 30 },
+                    { name: '幻彩仙王任选', id: '', count: 1 },
+                    { name: '幻彩仙器任选', id: '', count: 1 },
+                    { name: '灵宠飞升丹', id: '26380', count: 30 },
+                    { name: '灵宠祝福卡', id: '26377', count: 30 },
+                    { name: '幻色仙石', id: '26194', count: 1 }
+                ] },
+                { amount: 5000, items: [
+                    { name: '仙玉500w', id: '23006', count: 500 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 50 },
+                    { name: '圣藏-敦煌飞天', id: '28951', count: 1 },
+                    { name: '灵宠飞升丹', id: '26380', count: 50 },
+                    { name: '灵宠祝福卡', id: '26377', count: 50 },
+                    { name: '幻色仙石', id: '26194', count: 2 }
+                ] },
+                { amount: 10000, items: [
+                    { name: '仙玉1000w', id: '23006', count: 1000 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 100 },
+                    { name: '幻彩仙王任选', id: '', count: 3 },
+                    { name: '幻彩仙器任选', id: '', count: 3 },
+                    { name: '暗金仙石', id: '26195', count: 2 }
+                ] }
+            ]
+        },
+        {
+            day: 5, label: '第5天', title: '开区第五天团购方案',
+            amounts: [
+                { amount: 500, items: [
+                    { name: '仙玉50w', id: '23006', count: 50 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 5 },
+                    { name: '法宝高级精华', id: '26351', count: 5 },
+                    { name: '噬血灵珠', id: '26358', count: 5 },
+                    { name: '坐骑：荒古应龙（免控）', id: '37088', count: 1 }
+                ] },
+                { amount: 1000, items: [
+                    { name: '仙玉100w', id: '23006', count: 100 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 10 },
+                    { name: '定制化鲲-擎天巨鲲', id: '', count: 1 },
+                    { name: '法宝高级精华', id: '26351', count: 10 },
+                    { name: '噬血灵珠', id: '26358', count: 10 },
+                    { name: '金色仙石', id: '26193', count: 1 }
+                ] },
+                { amount: 2000, items: [
+                    { name: '仙玉200w', id: '23006', count: 200 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 20 },
+                    { name: '圣龙：皇权三相龙', id: '28949', count: 1 },
+                    { name: '法宝高级精华', id: '26351', count: 20 },
+                    { name: '噬血灵珠', id: '26358', count: 20 },
+                    { name: '金色仙石', id: '26193', count: 2 }
+                ] },
+                { amount: 3000, items: [
+                    { name: '仙玉300w', id: '23006', count: 300 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 30 },
+                    { name: '幻彩仙王任选', id: '', count: 1 },
+                    { name: '幻彩仙器任选', id: '', count: 1 },
+                    { name: '法宝高级精华', id: '26351', count: 30 },
+                    { name: '噬血灵珠', id: '26358', count: 30 },
+                    { name: '幻色仙石', id: '26194', count: 1 }
+                ] },
+                { amount: 5000, items: [
+                    { name: '仙玉500w', id: '23006', count: 500 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 50 },
+                    { name: '圣龙-冥火飞凰', id: '58287', count: 1 },
+                    { name: '法宝高级精华', id: '26351', count: 50 },
+                    { name: '噬血灵珠', id: '26358', count: 50 },
+                    { name: '幻色仙石', id: '26194', count: 2 }
+                ] },
+                { amount: 10000, items: [
+                    { name: '仙玉1000w', id: '23006', count: 1000 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 100 },
+                    { name: '幻彩仙王任选', id: '', count: 3 },
+                    { name: '幻彩仙器任选', id: '', count: 3 },
+                    { name: '暗金仙石', id: '26195', count: 2 }
+                ] }
+            ]
+        },
+        {
+            day: 6, label: '第6天', title: '开区第六天团购方案',
+            amounts: [
+                { amount: 500, items: [
+                    { name: '仙玉50w', id: '23006', count: 50 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 5 },
+                    { name: '金色仙王任选', id: '', count: 1 },
+                    { name: '金色仙器任选', id: '', count: 1 },
+                    { name: '高级神兵精华', id: '26354', count: 5 },
+                    { name: '莫邪剑灵', id: '26373', count: 5 }
+                ] },
+                { amount: 1000, items: [
+                    { name: '仙玉100w', id: '23006', count: 100 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 10 },
+                    { name: '定制剑灵-九幽魔焰', id: '', count: 1 },
+                    { name: '莫邪剑灵', id: '26373', count: 10 },
+                    { name: '高级神兵精华', id: '26354', count: 10 },
+                    { name: '金色仙石', id: '26193', count: 1 }
+                ] },
+                { amount: 2000, items: [
+                    { name: '仙玉200w', id: '23006', count: 200 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 20 },
+                    { name: '法相：魔本是道', id: '39641', count: 1 },
+                    { name: '莫邪剑灵', id: '26373', count: 20 },
+                    { name: '高级神兵精华', id: '26354', count: 20 },
+                    { name: '金色仙石', id: '26193', count: 2 }
+                ] },
+                { amount: 3000, items: [
+                    { name: '仙玉300w', id: '23006', count: 300 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 30 },
+                    { name: '幻彩仙王任选', id: '', count: 1 },
+                    { name: '幻彩仙器任选', id: '', count: 1 },
+                    { name: '莫邪剑灵', id: '26373', count: 30 },
+                    { name: '高级神兵精华', id: '26354', count: 30 },
+                    { name: '幻色仙石', id: '26194', count: 1 }
+                ] },
+                { amount: 5000, items: [
+                    { name: '仙玉500w', id: '23006', count: 500 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 50 },
+                    { name: '定制名片任选一套', id: '', count: 1 },
+                    { name: '莫邪剑灵', id: '26373', count: 50 },
+                    { name: '高级神兵精华', id: '26354', count: 50 },
+                    { name: '幻色仙石', id: '26194', count: 2 }
+                ] },
+                { amount: 10000, items: [
+                    { name: '仙玉1000w', id: '23006', count: 1000 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 100 },
+                    { name: '幻彩仙王任选', id: '', count: 3 },
+                    { name: '幻彩仙器任选', id: '', count: 3 },
+                    { name: '暗金仙石', id: '26195', count: 2 }
+                ] }
+            ]
+        },
+        {
+            day: 7, label: '第7天', title: '开区第七天团购方案',
+            amounts: [
+                { amount: 500, items: [
+                    { name: '仙玉50w', id: '23006', count: 50 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 5 },
+                    { name: '粉色仙石', id: '26191', count: 2 },
+                    { name: '金色仙石', id: '26193', count: 2 },
+                    { name: '大仙力丹', id: '39159', count: 5 }
+                ] },
+                { amount: 1000, items: [
+                    { name: '仙玉100w', id: '23006', count: 100 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 10 },
+                    { name: '定制幻化任选一', id: '', count: 1 },
+                    { name: '金色仙石', id: '26193', count: 2 },
+                    { name: '粉色仙石', id: '26191', count: 2 }
+                ] },
+                { amount: 2000, items: [
+                    { name: '仙玉200w', id: '23006', count: 200 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 20 },
+                    { name: '法相：不动明王', id: '39636', count: 1 },
+                    { name: '金色仙石', id: '26193', count: 3 },
+                    { name: '粉色仙石', id: '26191', count: 3 }
+                ] },
+                { amount: 3000, items: [
+                    { name: '仙玉300w', id: '23006', count: 300 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 30 },
+                    { name: '幻彩仙王任选', id: '', count: 1 },
+                    { name: '幻彩仙器任选', id: '', count: 1 },
+                    { name: '金色仙石', id: '26193', count: 3 },
+                    { name: '盘龙精魄', id: '26369', count: 30 }
+                ] },
+                { amount: 5000, items: [
+                    { name: '仙玉500w', id: '23006', count: 500 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 50 },
+                    { name: '丹青壁画任选一套', id: '', count: 1 },
+                    { name: '幻色仙石', id: '26194', count: 3 },
+                    { name: '盘龙精魄', id: '26369', count: 50 }
+                ] },
+                { amount: 10000, items: [
+                    { name: '仙玉1000w', id: '23006', count: 1000 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 100 },
+                    { name: '幻彩仙王任选', id: '', count: 3 },
+                    { name: '幻彩仙器任选', id: '', count: 3 },
+                    { name: '暗金仙石', id: '26195', count: 2 }
+                ] },
+                { amount: 20000, items: [
+                    { name: '仙玉2000w', id: '23006', count: 2000 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 200 },
+                    { name: '幻海云璃·骑', id: '37064', count: 1 },
+                    { name: '幻海云璃·武', id: '37311', count: 1 },
+                    { name: '幻海云璃·衣', id: '37787', count: 1 },
+                    { name: '幻海云璃·羽翼', id: '37243', count: 1 },
+                    { name: '幻海云璃·法宝', id: '37493', count: 1 },
+                    { name: '幻海云璃·宠物', id: '38715', count: 1 },
+                    { name: '幻色仙石', id: '26194', count: 2 },
+                    { name: '金色仙石', id: '26193', count: 2 },
+                    { name: '暗金仙石', id: '26195', count: 2 }
+                ] },
+                { amount: 30000, items: [
+                    { name: '仙玉3000w', id: '23006', count: 3000 },
+                    { name: 'BOSS刷新卡', id: '46041', count: 300 },
+                    { name: '圣龙：机动霸王', id: '28992', count: 1 },
+                    { name: '幻色仙石', id: '26194', count: 4 },
+                    { name: '金色仙石', id: '26193', count: 4 },
+                    { name: '暗金仙石', id: '26195', count: 4 }
+                ] }
+            ]
+        }
+    ];
+
     const DAILY_RECHARGE_CONFIG = {
         1: { // 第1天
             5:    [{ id: "58040", count: 1 }],
